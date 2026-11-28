@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 
   <script>
     (function () {
@@ -728,13 +728,13 @@
       </div>
     </section>
 
-    <!-- Section 04: Selected Open Source & Public Works -->
+    <!-- Section 04: Selected Projects & Repositories -->
     <section class="section container" id="works" aria-labelledby="works-heading">
       <div class="section-header reveal">
         <div class="section-index">04 / INDEX OF WORKS</div>
         <div class="section-title-row">
           <h2 class="section-title" id="works-heading">Selected <em>Repositories</em></h2>
-          <p class="section-deck">Independent engineering projects and foundational systems implementations published on GitHub.</p>
+          <p class="section-deck">Recent public and private engineering projects spanning market systems, AI code intelligence, team workflows, and interactive craft.</p>
         </div>
       </div>
 
@@ -742,7 +742,10 @@
         <a class="work-plate reveal" href="https://github.com/ivorchen/macro-environment-monitor" target="_blank" rel="noopener noreferrer">
           <div class="work-plate-top">
             <span class="work-num">PLATE 01</span>
-            <span class="work-lang">TypeScript · Next.js</span>
+            <span class="work-meta-right">
+              <span class="work-lang">TypeScript · Next.js</span>
+              <span class="visibility-badge is-public">Public</span>
+            </span>
           </div>
           <h3 class="work-title">Macro Environment Monitor</h3>
           <p class="work-desc">
@@ -754,10 +757,67 @@
           </div>
         </a>
 
-        <a class="work-plate reveal" href="https://github.com/ivorchen/retro-board" target="_blank" rel="noopener noreferrer">
+        <article class="work-plate is-private reveal">
           <div class="work-plate-top">
             <span class="work-num">PLATE 02</span>
-            <span class="work-lang">TypeScript</span>
+            <span class="work-meta-right">
+              <span class="work-lang">Rust</span>
+              <span class="visibility-badge is-private">Private</span>
+            </span>
+          </div>
+          <h3 class="work-title">HFT Research Platform</h3>
+          <p class="work-desc">
+            Deterministic Rust research platform built for market replay, risk controls, execution simulation, and fine-grained latency measurement.
+          </p>
+          <div class="work-footer">
+            <span class="work-repo">ivorchen/hft-research-platform</span>
+            <span class="work-status">Private Repo</span>
+          </div>
+        </article>
+
+        <article class="work-plate is-private reveal">
+          <div class="work-plate-top">
+            <span class="work-num">PLATE 03</span>
+            <span class="work-meta-right">
+              <span class="work-lang">TypeScript</span>
+              <span class="visibility-badge is-private">Private</span>
+            </span>
+          </div>
+          <h3 class="work-title">ProbGraph</h3>
+          <p class="work-desc">
+            Read-only prediction-market and macro-probability consistency explorer designed to surface structural mispricings and cross-market implied odds.
+          </p>
+          <div class="work-footer">
+            <span class="work-repo">ivorchen/probgraph</span>
+            <span class="work-status">Private Repo</span>
+          </div>
+        </article>
+
+        <article class="work-plate is-private reveal">
+          <div class="work-plate-top">
+            <span class="work-num">PLATE 04</span>
+            <span class="work-meta-right">
+              <span class="work-lang">Python · FastAPI · Next.js</span>
+              <span class="visibility-badge is-private">Private</span>
+            </span>
+          </div>
+          <h3 class="work-title">Internal DeepWiki</h3>
+          <p class="work-desc">
+            Internal DeepWiki-style documentation and Q&amp;A platform for Git repositories — combining tree-sitter indexing, hybrid lexical and semantic search, and file-and-line citation validation.
+          </p>
+          <div class="work-footer">
+            <span class="work-repo">ivorchen/internal-deepwiki</span>
+            <span class="work-status">Private Repo</span>
+          </div>
+        </article>
+
+        <a class="work-plate reveal" href="https://github.com/ivorchen/retro-board" target="_blank" rel="noopener noreferrer">
+          <div class="work-plate-top">
+            <span class="work-num">PLATE 05</span>
+            <span class="work-meta-right">
+              <span class="work-lang">TypeScript</span>
+              <span class="visibility-badge is-public">Public</span>
+            </span>
           </div>
           <h3 class="work-title">Retro Board</h3>
           <p class="work-desc">
@@ -769,37 +829,23 @@
           </div>
         </a>
 
-        <a class="work-plate reveal" href="https://github.com/ivorchen/agent-python-behave" target="_blank" rel="noopener noreferrer">
+        <article class="work-plate is-private reveal">
           <div class="work-plate-top">
-            <span class="work-num">PLATE 03</span>
-            <span class="work-lang">Python · BDD</span>
+            <span class="work-num">PLATE 06</span>
+            <span class="work-meta-right">
+              <span class="work-lang">HTML5 · Canvas</span>
+              <span class="visibility-badge is-private">Private</span>
+            </span>
           </div>
-          <h3 class="work-title">Agent Python Behave</h3>
+          <h3 class="work-title">One-Tap Flying Game</h3>
           <p class="work-desc">
-            Step- and scenario-based Python Behave integration designed for structured behavior-driven automation and test telemetry reporting.
+            One-tap paper plane flying game set in a hand-drawn notebook world — exploring tactile physics, responsive controls, and minimalist visual craft.
           </p>
           <div class="work-footer">
-            <span class="work-repo">ivorchen/agent-python-behave</span>
-            <span class="work-arrow" aria-hidden="true">↗</span>
+            <span class="work-repo">ivorchen/one-tap-flying-game</span>
+            <span class="work-status">Private Repo</span>
           </div>
-        </a>
-
-        <div class="work-plate work-plate-archive reveal">
-          <div class="work-plate-top">
-            <span class="work-num">PLATE 04</span>
-            <span class="work-lang">C · Java · Systems Archive</span>
-          </div>
-          <h3 class="work-title">Compilers, Allocators &amp; Distributed Systems</h3>
-          <p class="work-desc">
-            Low-level engineering archives from the University of Toronto covering dynamic memory allocation, compiler construction, computer networks, and distributed consensus.
-          </p>
-          <ul class="archive-links">
-            <li><a href="https://github.com/ivorchen/CSC467_compiler" target="_blank" rel="noopener noreferrer">CSC467_compiler ↗</a></li>
-            <li><a href="https://github.com/ivorchen/Dynamic-Memory-Allocation" target="_blank" rel="noopener noreferrer">Dynamic-Memory-Allocation ↗</a></li>
-            <li><a href="https://github.com/ivorchen/ECE466" target="_blank" rel="noopener noreferrer">ECE466 Networks ↗</a></li>
-            <li><a href="https://github.com/ivorchen/ECE419" target="_blank" rel="noopener noreferrer">ECE419 Distributed ↗</a></li>
-          </ul>
-        </div>
+        </article>
       </div>
     </section>
 
@@ -905,6 +951,6 @@
   <!-- Editorial Toast Notification -->
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
-  <script src="script.js" defer></script>
+  <script src="script.js?v=2" defer></script>
 </body>
 </html>
