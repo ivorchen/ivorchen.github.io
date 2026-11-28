@@ -6,17 +6,19 @@
   <title>Ivor Chen — Software Engineer · Toronto</title>
   <meta name="description" content="Ivor Chen — Software Engineer on the Labs team at Lyft in Toronto. Building profit-optimizing features, A/B experimentation, in-house engineering tools, and reliable distributed services in Go, Python, and TypeScript.">
   <meta name="author" content="Ivor Chen">
-  <meta name="theme-color" content="#F6F3EC">
+  <meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
 
   <!-- Open Graph -->
   <meta property="og:type" content="profile">
   <meta property="og:title" content="Ivor Chen — Software Engineer">
   <meta property="og:description" content="Software Engineer at Lyft (Labs) · Distributed Systems, A/B Experimentation &amp; In-House Tooling · Toronto, Canada.">
   <meta property="og:url" content="https://ivorchen.github.io/">
-  <meta property="og:image" content="https://ivorchen.github.io/assets/portrait.jpg">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://ivorchen.github.io/assets/editorial-toronto.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Ivor Chen — Software Engineer">
   <meta name="twitter:description" content="Software Engineer at Lyft (Labs) · Distributed Systems, A/B Experimentation &amp; In-House Tooling · Toronto, Canada.">
+  <meta name="twitter:image" content="https://ivorchen.github.io/assets/editorial-toronto.jpg">
 
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="canonical" href="https://ivorchen.github.io/">
@@ -31,10 +33,14 @@
   <script>
     (function () {
       try {
-        var saved = localStorage.getItem('ic-theme');
+        var mode = localStorage.getItem('ic-theme-mode') || 'auto';
         var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (saved === 'ink' || (!saved && prefersDark)) {
+        var resolved = mode === 'auto' ? (prefersDark ? 'ink' : 'paper') : mode;
+        document.documentElement.setAttribute('data-theme-mode', mode);
+        if (resolved === 'ink') {
           document.documentElement.setAttribute('data-theme', 'ink');
+        } else {
+          document.documentElement.removeAttribute('data-theme');
         }
       } catch (e) {}
     })();
@@ -103,11 +109,11 @@
           type="button"
           class="theme-toggle"
           id="themeToggle"
-          aria-label="Toggle Paper and Ink color theme"
-          title="Switch Paper / Ink edition (shortcut: T)"
+          aria-label="Cycle appearance mode: Auto (system), Paper, or Ink"
+          title="Click or press T to cycle Auto (system) / Ink / Paper"
         >
           <span class="theme-dot" aria-hidden="true"></span>
-          <span class="theme-label" id="themeLabel">Paper</span>
+          <span class="theme-label" id="themeLabel">Auto · Paper</span>
         </button>
       </div>
     </div>
@@ -116,7 +122,7 @@
   <main id="main">
     <!-- Hero Broadsheet Spread -->
     <section class="hero container" id="profile" aria-labelledby="hero-title">
-      <div class="folio-bar reveal">
+      <div class="folio-bar hero-enter" style="--delay: 0ms">
         <div class="folio-item">
           <span class="status-dot" aria-hidden="true"></span>
           <span>Currently · Software Engineer at Lyft (Labs)</span>
@@ -125,19 +131,19 @@
         <div class="folio-item folio-edition">Curriculum Vitae · 2013—Present</div>
       </div>
 
-      <div class="hero-headline-block reveal">
-        <p class="hero-kicker">Distributed Systems · A/B Experimentation · In-House Tooling</p>
+      <div class="hero-headline-block">
+        <p class="hero-kicker hero-enter" style="--delay: 80ms">Distributed Systems · A/B Experimentation · In-House Tooling</p>
         <h1 class="hero-title" id="hero-title">
-          Ivor Chen
-          <span class="hero-subtitle">Building <em>distributed systems</em> and high-impact software at scale.</span>
+          <span class="mask-line"><span class="mask-inner" style="--delay: 140ms">Ivor Chen</span></span>
+          <span class="hero-subtitle mask-line"><span class="mask-inner" style="--delay: 240ms">Building <em>distributed systems</em> and high-impact software at scale.</span></span>
         </h1>
       </div>
 
-      <div class="double-rule" aria-hidden="true"></div>
+      <div class="double-rule rule-draw" aria-hidden="true"></div>
 
       <div class="hero-spread">
         <!-- Editorial Lead Column -->
-        <div class="hero-prose reveal">
+        <div class="hero-prose hero-enter" style="--delay: 320ms">
           <p class="lead-paragraph">
             <span class="dropcap" aria-hidden="true">S</span>oftware engineer with over a decade of engineering tenure across Silicon Valley and Toronto technology leaders — including <strong>Lyft</strong>, <strong>Loblaw Digital</strong>, <strong>Wayfair</strong>, <strong>Thomson Reuters</strong>, <strong>Genesys</strong>, and <strong>AMD</strong>.
           </p>
@@ -147,11 +153,11 @@
 
           <div class="editorial-metrics">
             <div class="metric">
-              <span class="metric-value">10+</span>
+              <span class="metric-value" data-count-to="10" data-count-suffix="+">10+</span>
               <span class="metric-label">Years in Software &amp; Systems</span>
             </div>
             <div class="metric">
-              <span class="metric-value">06</span>
+              <span class="metric-value" data-count-to="6" data-count-pad="2">06</span>
               <span class="metric-label">Technology Companies</span>
             </div>
             <div class="metric">
@@ -177,7 +183,7 @@
         </div>
 
         <!-- Archival Dossier Plate -->
-        <aside class="dossier-card reveal" aria-label="Personal dossier">
+        <aside class="dossier-card hero-enter" style="--delay: 400ms" aria-label="Personal dossier">
           <div class="corner-mark tl" aria-hidden="true"></div>
           <div class="corner-mark tr" aria-hidden="true"></div>
           <div class="corner-mark bl" aria-hidden="true"></div>
@@ -226,6 +232,35 @@
           </dl>
         </aside>
       </div>
+
+      <!-- Frontispiece Editorial Artwork Plate -->
+      <figure class="monograph-plate reveal-plate" aria-label="Editorial architectural frontispiece depicting Toronto skyline and distributed system trajectories">
+        <div class="plate-viewport">
+          <img
+            src="assets/editorial-toronto.jpg"
+            alt="Minimalist editorial architectural line drawing blending Toronto skyline and CN Tower into cartographic contours and distributed system trajectories"
+            class="plate-art"
+            data-parallax="18"
+            loading="eager"
+          >
+          <div class="plate-grid-overlay" aria-hidden="true"></div>
+          <span class="plate-beacon" style="--x: 65.8%; --y: 62.4%" aria-hidden="true"></span>
+          <span class="plate-beacon is-secondary" style="--x: 82.9%; --y: 41.8%" aria-hidden="true"></span>
+        </div>
+        <figcaption class="plate-caption">
+          <div class="plate-caption-left">
+            <span class="plate-tag">PLATE I · FRONTISPIECE</span>
+            <span class="plate-desc">Toronto horizon dissolving into distributed trajectories &amp; experimentation signals.</span>
+          </div>
+          <div class="plate-telemetry" aria-hidden="true">
+            <svg class="signal-wave" viewBox="0 0 120 20" width="120" height="20" fill="none">
+              <path class="wave-base" d="M0 10 C 18 10, 22 3, 36 3 C 50 3, 54 17, 68 17 C 82 17, 88 5, 102 5 C 110 5, 114 10, 120 10" />
+              <path class="wave-pulse" d="M0 10 C 18 10, 22 3, 36 3 C 50 3, 54 17, 68 17 C 82 17, 88 5, 102 5 C 110 5, 114 10, 120 10" />
+            </svg>
+            <span class="plate-coords">43.6532° N · 79.3832° W</span>
+          </div>
+        </figcaption>
+      </figure>
     </section>
 
     <!-- Section 02: Career Chronicle -->
@@ -250,303 +285,327 @@
         <button type="button" class="expand-all-btn" id="toggleAllStacks" aria-expanded="false">Expand all stacks</button>
       </div>
 
-      <ol class="career-ledger">
-        <!-- 1. Lyft -->
-        <li class="ledger-entry reveal" data-tags="distributed">
-          <div class="ledger-period">
-            <span class="period-years">2025 — Present</span>
-            <span class="period-meta">Sep 2025 · Hybrid</span>
-            <span class="period-loc">Toronto, ON</span>
-          </div>
-          <div class="ledger-body">
-            <div class="ledger-top">
-              <div>
-                <h3 class="ledger-company">Lyft</h3>
-                <p class="ledger-role">Software Engineer — Labs Team <span class="role-badge">Current</span></p>
-              </div>
-              <button type="button" class="stack-toggle" aria-expanded="false">
-                <span class="toggle-text">Stack (5)</span>
-                <span class="toggle-plus" aria-hidden="true">+</span>
-              </button>
-            </div>
-            <p class="ledger-summary">
-              Building features on the Labs team for Go services with gRPC endpoints to optimize system profitability — running A/B tests and partnering with Data Scientists and Analytics to verify experiment performance.
-            </p>
-            <div class="ledger-primary-tags">
-              <span>Go</span>
-              <span>gRPC &amp; Protobuf</span>
-              <span>A/B Testing</span>
-              <span>Profit Optimization</span>
-            </div>
-            <div class="ledger-stack-drawer" hidden>
-              <p class="drawer-label">Core Stack &amp; Focus</p>
-              <ul class="stack-list">
-                <li>Go (Programming Language)</li>
-                <li>gRPC</li>
-                <li>Protobuf</li>
-                <li>A/B Testing &amp; Experimentation</li>
-                <li>Unit Testing</li>
-              </ul>
-            </div>
-          </div>
-        </li>
+      <div class="ledger-shell">
+        <div class="timeline-rail" aria-hidden="true">
+          <div class="timeline-rail-fill" id="timelineFill"></div>
+        </div>
 
-        <!-- 2. Loblaw Digital -->
-        <li class="ledger-entry reveal" data-tags="distributed tooling cloud">
-          <div class="ledger-period">
-            <span class="period-years">2023 — 2025</span>
-            <span class="period-meta">2 yrs 7 mos · Hybrid</span>
-            <span class="period-loc">Toronto &amp; Brampton, ON</span>
-          </div>
-          <div class="ledger-body">
-            <div class="ledger-top">
-              <div>
-                <h3 class="ledger-company">Loblaw Digital</h3>
-                <div class="progression-list">
-                  <p class="ledger-role">Senior Site Reliability Engineer <span class="sub-dates">Sep 2024 – Sep 2025</span></p>
-                  <p class="ledger-role is-secondary">Site Reliability Engineer II <span class="sub-dates">Mar 2023 – Sep 2024</span></p>
+        <ol class="career-ledger" id="careerLedger">
+          <!-- 1. Lyft -->
+          <li class="ledger-entry reveal" data-tags="distributed">
+            <span class="timeline-node" aria-hidden="true"></span>
+            <div class="ledger-period">
+              <span class="period-years">2025 — Present</span>
+              <span class="period-meta">Sep 2025 · Hybrid</span>
+              <span class="period-loc">Toronto, ON</span>
+            </div>
+            <div class="ledger-body">
+              <div class="ledger-top">
+                <div>
+                  <h3 class="ledger-company">Lyft</h3>
+                  <p class="ledger-role">Software Engineer — Labs Team <span class="role-badge">Current</span></p>
+                </div>
+                <button type="button" class="stack-toggle" aria-expanded="false">
+                  <span class="toggle-text">Stack (5)</span>
+                  <span class="toggle-plus" aria-hidden="true">+</span>
+                </button>
+              </div>
+              <p class="ledger-summary">
+                Building features on the Labs team for Go services with gRPC endpoints to optimize system profitability — running A/B tests and partnering with Data Scientists and Analytics to verify experiment performance.
+              </p>
+              <div class="ledger-primary-tags">
+                <span>Go</span>
+                <span>gRPC &amp; Protobuf</span>
+                <span>A/B Testing</span>
+                <span>Profit Optimization</span>
+              </div>
+              <div class="ledger-stack-drawer" aria-hidden="true">
+                <div class="drawer-inner">
+                  <p class="drawer-label">Core Stack &amp; Focus</p>
+                  <ul class="stack-list">
+                    <li>Go (Programming Language)</li>
+                    <li>gRPC</li>
+                    <li>Protobuf</li>
+                    <li>A/B Testing &amp; Experimentation</li>
+                    <li>Unit Testing</li>
+                  </ul>
                 </div>
               </div>
-              <button type="button" class="stack-toggle" aria-expanded="false">
-                <span class="toggle-text">Stack (21)</span>
-                <span class="toggle-plus" aria-hidden="true">+</span>
-              </button>
             </div>
-            <p class="ledger-summary">
-              Progressed from SRE II to Senior SRE building in-house engineering and reliability tools in Go, Python (FastAPI), and TypeScript (React &amp; NestJS), alongside event-driven services deployed on GKE.
-            </p>
-            <div class="ledger-primary-tags">
-              <span>In-House Tooling</span>
-              <span>Go · Python · TypeScript</span>
-              <span>React · FastAPI · NestJS</span>
-              <span>GKE &amp; GCP</span>
-              <span>PostgreSQL · Redis · BigQuery</span>
-            </div>
-            <div class="ledger-stack-drawer" hidden>
-              <p class="drawer-label">Verified Skills across Senior SRE &amp; SRE II</p>
-              <ul class="stack-list">
-                <li>Go (Programming Language)</li>
-                <li>Google Cloud Platform (GCP)</li>
-                <li>Google Kubernetes Engine (GKE)</li>
-                <li>Full-Stack Development</li>
-                <li>React.js</li>
-                <li>TypeScript</li>
-                <li>FastAPI</li>
-                <li>NestJS</li>
-                <li>PostgreSQL</li>
-                <li>Redis</li>
-                <li>Google BigQuery</li>
-                <li>Pub/Sub</li>
-                <li>Celery</li>
-                <li>SQLAlchemy</li>
-                <li>Deployment Strategies</li>
-                <li>Tailwind CSS</li>
-                <li>MUI</li>
-                <li>ECharts &amp; Chart.js</li>
-                <li>Slack Bolt</li>
-                <li>Figma</li>
-              </ul>
-            </div>
-          </div>
-        </li>
+          </li>
 
-        <!-- 3. Wayfair -->
-        <li class="ledger-entry reveal" data-tags="distributed tooling cloud">
-          <div class="ledger-period">
-            <span class="period-years">2022 — 2023</span>
-            <span class="period-meta">1 yr 1 mo · Remote</span>
-            <span class="period-loc">Greater Toronto Area</span>
-          </div>
-          <div class="ledger-body">
-            <div class="ledger-top">
-              <div>
-                <h3 class="ledger-company">Wayfair</h3>
-                <p class="ledger-role">Software Engineer</p>
+          <!-- 2. Loblaw Digital -->
+          <li class="ledger-entry reveal" data-tags="distributed tooling cloud">
+            <span class="timeline-node" aria-hidden="true"></span>
+            <div class="ledger-period">
+              <span class="period-years">2023 — 2025</span>
+              <span class="period-meta">2 yrs 7 mos · Hybrid</span>
+              <span class="period-loc">Toronto &amp; Brampton, ON</span>
+            </div>
+            <div class="ledger-body">
+              <div class="ledger-top">
+                <div>
+                  <h3 class="ledger-company">Loblaw Digital</h3>
+                  <div class="progression-list">
+                    <p class="ledger-role">Senior Site Reliability Engineer <span class="sub-dates">Sep 2024 – Sep 2025</span></p>
+                    <p class="ledger-role is-secondary">Site Reliability Engineer II <span class="sub-dates">Mar 2023 – Sep 2024</span></p>
+                  </div>
+                </div>
+                <button type="button" class="stack-toggle" aria-expanded="false">
+                  <span class="toggle-text">Stack (21)</span>
+                  <span class="toggle-plus" aria-hidden="true">+</span>
+                </button>
               </div>
-              <button type="button" class="stack-toggle" aria-expanded="false">
-                <span class="toggle-text">Stack (19)</span>
-                <span class="toggle-plus" aria-hidden="true">+</span>
-              </button>
-            </div>
-            <p class="ledger-summary">
-              Built in-house engineering tools and backend services in Python, TypeScript, and Java (Spring Boot), modernized inherited service startup and health-check systems, and cleaned up stale Kubernetes resources for immediate cloud cost savings.
-            </p>
-            <div class="ledger-primary-tags">
-              <span>In-House Tooling</span>
-              <span>Python · TypeScript</span>
-              <span>FastAPI · Flask · Spring Boot</span>
-              <span>Kubernetes &amp; Helm</span>
-              <span>ELK &amp; Datadog</span>
-            </div>
-            <div class="ledger-stack-drawer" hidden>
-              <p class="drawer-label">Verified Skills</p>
-              <ul class="stack-list">
-                <li>Python</li>
-                <li>FastAPI</li>
-                <li>Flask</li>
-                <li>Spring Boot</li>
-                <li>TypeScript</li>
-                <li>JavaScript</li>
-                <li>Kubernetes</li>
-                <li>Helm</li>
-                <li>Terraform</li>
-                <li>Google Cloud Platform (GCP)</li>
-                <li>Elastic Stack (ELK)</li>
-                <li>Datadog</li>
-                <li>Ansible</li>
-                <li>Puppet</li>
-                <li>Linux &amp; Bash</li>
-                <li>Oracle Database</li>
-                <li>SQLAlchemy</li>
-                <li>Deployment Strategies</li>
-              </ul>
-            </div>
-          </div>
-        </li>
-
-        <!-- 4. Thomson Reuters -->
-        <li class="ledger-entry reveal" data-tags="tooling cloud">
-          <div class="ledger-period">
-            <span class="period-years">2019 — 2021</span>
-            <span class="period-meta">2 yrs 7 mos · On-site</span>
-            <span class="period-loc">Toronto, ON</span>
-          </div>
-          <div class="ledger-body">
-            <div class="ledger-top">
-              <div>
-                <h3 class="ledger-company">Thomson Reuters</h3>
-                <p class="ledger-role">Senior DevOps Engineer</p>
+              <p class="ledger-summary">
+                Progressed from SRE II to Senior SRE building in-house engineering and reliability tools in Go, Python (FastAPI), and TypeScript (React &amp; NestJS), alongside event-driven services deployed on GKE.
+              </p>
+              <div class="ledger-primary-tags">
+                <span>In-House Tooling</span>
+                <span>Go · Python · TypeScript</span>
+                <span>React · FastAPI · NestJS</span>
+                <span>GKE &amp; GCP</span>
+                <span>PostgreSQL · Redis · BigQuery</span>
               </div>
-              <button type="button" class="stack-toggle" aria-expanded="false">
-                <span class="toggle-text">Stack (26)</span>
-                <span class="toggle-plus" aria-hidden="true">+</span>
-              </button>
-            </div>
-            <p class="ledger-summary">
-              Led AWS solution architecture, Infrastructure as Code (Terraform, CDK, CloudFormation), GitOps pipelines, and Python-based automation and analytics tooling.
-            </p>
-            <div class="ledger-primary-tags">
-              <span>AWS (IAM · Lambda · Redshift · DynamoDB)</span>
-              <span>Terraform &amp; CDK</span>
-              <span>GitOps</span>
-              <span>Python · Django · Flask</span>
-            </div>
-            <div class="ledger-stack-drawer" hidden>
-              <p class="drawer-label">Verified Skills</p>
-              <ul class="stack-list">
-                <li>Amazon Web Services (AWS)</li>
-                <li>AWS IAM</li>
-                <li>AWS Lambda</li>
-                <li>AWS CloudFormation</li>
-                <li>AWS CDK</li>
-                <li>Amazon Redshift</li>
-                <li>Amazon DynamoDB</li>
-                <li>Terraform</li>
-                <li>HashiCorp</li>
-                <li>Solution Architecture</li>
-                <li>GitOps</li>
-                <li>Ansible</li>
-                <li>Deployment Strategies</li>
-                <li>Python</li>
-                <li>Django</li>
-                <li>Flask</li>
-                <li>SQLAlchemy</li>
-                <li>Pandas &amp; Seaborn</li>
-                <li>TypeScript &amp; JavaScript</li>
-                <li>Bash</li>
-                <li>Git / GitHub / GitLab</li>
-              </ul>
-            </div>
-          </div>
-        </li>
-
-        <!-- 5. Genesys -->
-        <li class="ledger-entry reveal" data-tags="distributed systems">
-          <div class="ledger-period">
-            <span class="period-years">2015 — 2019</span>
-            <span class="period-meta">4 yrs</span>
-            <span class="period-loc">Markham, ON</span>
-          </div>
-          <div class="ledger-body">
-            <div class="ledger-top">
-              <div>
-                <h3 class="ledger-company">Genesys</h3>
-                <div class="progression-list">
-                  <p class="ledger-role">Senior Software Analyst <span class="sub-dates">Apr 2019 – May 2019</span></p>
-                  <p class="ledger-role is-secondary">Software Analyst <span class="sub-dates">Mar 2016 – Apr 2019</span></p>
-                  <p class="ledger-role is-secondary">Associate Software Analyst <span class="sub-dates">Jun 2015 – Mar 2016 · GVG, GIR</span></p>
+              <div class="ledger-stack-drawer" aria-hidden="true">
+                <div class="drawer-inner">
+                  <p class="drawer-label">Verified Skills across Senior SRE &amp; SRE II</p>
+                  <ul class="stack-list">
+                    <li>Go (Programming Language)</li>
+                    <li>Google Cloud Platform (GCP)</li>
+                    <li>Google Kubernetes Engine (GKE)</li>
+                    <li>Full-Stack Development</li>
+                    <li>React.js</li>
+                    <li>TypeScript</li>
+                    <li>FastAPI</li>
+                    <li>NestJS</li>
+                    <li>PostgreSQL</li>
+                    <li>Redis</li>
+                    <li>Google BigQuery</li>
+                    <li>Pub/Sub</li>
+                    <li>Celery</li>
+                    <li>SQLAlchemy</li>
+                    <li>Deployment Strategies</li>
+                    <li>Tailwind CSS</li>
+                    <li>MUI</li>
+                    <li>ECharts &amp; Chart.js</li>
+                    <li>Slack Bolt</li>
+                    <li>Figma</li>
+                  </ul>
                 </div>
               </div>
-              <button type="button" class="stack-toggle" aria-expanded="false">
-                <span class="toggle-text">Stack (7)</span>
-                <span class="toggle-plus" aria-hidden="true">+</span>
-              </button>
             </div>
-            <p class="ledger-summary">
-              Four-year progression on enterprise voice and interaction recording platforms (GVG, GIR), engineering Java/Spring Boot and Python services alongside performance testing and BDD automation.
-            </p>
-            <div class="ledger-primary-tags">
-              <span>Python</span>
-              <span>Java &amp; Spring Boot</span>
-              <span>AWS</span>
-              <span>Performance Testing</span>
-              <span>Behave &amp; TestNG</span>
-            </div>
-            <div class="ledger-stack-drawer" hidden>
-              <p class="drawer-label">Verified Skills</p>
-              <ul class="stack-list">
-                <li>Python</li>
-                <li>Java</li>
-                <li>Spring Boot</li>
-                <li>Amazon Web Services (AWS)</li>
-                <li>Performance Testing</li>
-                <li>Behave</li>
-                <li>TestNG</li>
-              </ul>
-            </div>
-          </div>
-        </li>
+          </li>
 
-        <!-- 6. AMD -->
-        <li class="ledger-entry reveal" data-tags="systems">
-          <div class="ledger-period">
-            <span class="period-years">2013 — 2014</span>
-            <span class="period-meta">1 yr 1 mo · Internship</span>
-            <span class="period-loc">Markham, ON</span>
-          </div>
-          <div class="ledger-body">
-            <div class="ledger-top">
-              <div>
-                <h3 class="ledger-company">AMD</h3>
-                <p class="ledger-role">ASIC Design Verification Engineer (Intern)</p>
+          <!-- 3. Wayfair -->
+          <li class="ledger-entry reveal" data-tags="distributed tooling cloud">
+            <span class="timeline-node" aria-hidden="true"></span>
+            <div class="ledger-period">
+              <span class="period-years">2022 — 2023</span>
+              <span class="period-meta">1 yr 1 mo · Remote</span>
+              <span class="period-loc">Greater Toronto Area</span>
+            </div>
+            <div class="ledger-body">
+              <div class="ledger-top">
+                <div>
+                  <h3 class="ledger-company">Wayfair</h3>
+                  <p class="ledger-role">Software Engineer</p>
+                </div>
+                <button type="button" class="stack-toggle" aria-expanded="false">
+                  <span class="toggle-text">Stack (19)</span>
+                  <span class="toggle-plus" aria-hidden="true">+</span>
+                </button>
               </div>
-              <button type="button" class="stack-toggle" aria-expanded="false">
-                <span class="toggle-text">Stack (5)</span>
-                <span class="toggle-plus" aria-hidden="true">+</span>
-              </button>
+              <p class="ledger-summary">
+                Built in-house engineering tools and backend services in Python, TypeScript, and Java (Spring Boot), modernized inherited service startup and health-check systems, and cleaned up stale Kubernetes resources for immediate cloud cost savings.
+              </p>
+              <div class="ledger-primary-tags">
+                <span>In-House Tooling</span>
+                <span>Python · TypeScript</span>
+                <span>FastAPI · Flask · Spring Boot</span>
+                <span>Kubernetes &amp; Helm</span>
+                <span>ELK &amp; Datadog</span>
+              </div>
+              <div class="ledger-stack-drawer" aria-hidden="true">
+                <div class="drawer-inner">
+                  <p class="drawer-label">Verified Skills</p>
+                  <ul class="stack-list">
+                    <li>Python</li>
+                    <li>FastAPI</li>
+                    <li>Flask</li>
+                    <li>Spring Boot</li>
+                    <li>TypeScript</li>
+                    <li>JavaScript</li>
+                    <li>Kubernetes</li>
+                    <li>Helm</li>
+                    <li>Terraform</li>
+                    <li>Google Cloud Platform (GCP)</li>
+                    <li>Elastic Stack (ELK)</li>
+                    <li>Datadog</li>
+                    <li>Ansible</li>
+                    <li>Puppet</li>
+                    <li>Linux &amp; Bash</li>
+                    <li>Oracle Database</li>
+                    <li>SQLAlchemy</li>
+                    <li>Deployment Strategies</li>
+                  </ul>
+                </div>
+              </div>
             </div>
-            <p class="ledger-summary">
-              Built pre-silicon verification infrastructure and hardware-level testbenches during University of Toronto PEY co-op, grounding a lasting intuition for computer architecture.
-            </p>
-            <div class="ledger-primary-tags">
-              <span>SystemVerilog</span>
-              <span>UVM / OVM</span>
-              <span>C &amp; C++</span>
-              <span>Perl</span>
+          </li>
+
+          <!-- 4. Thomson Reuters -->
+          <li class="ledger-entry reveal" data-tags="tooling cloud">
+            <span class="timeline-node" aria-hidden="true"></span>
+            <div class="ledger-period">
+              <span class="period-years">2019 — 2021</span>
+              <span class="period-meta">2 yrs 7 mos · On-site</span>
+              <span class="period-loc">Toronto, ON</span>
             </div>
-            <div class="ledger-stack-drawer" hidden>
-              <p class="drawer-label">Hardware &amp; Verification Foundations</p>
-              <ul class="stack-list">
-                <li>SystemVerilog</li>
-                <li>UVM</li>
-                <li>OVM</li>
-                <li>C / C++</li>
-                <li>Perl</li>
-              </ul>
+            <div class="ledger-body">
+              <div class="ledger-top">
+                <div>
+                  <h3 class="ledger-company">Thomson Reuters</h3>
+                  <p class="ledger-role">Senior DevOps Engineer</p>
+                </div>
+                <button type="button" class="stack-toggle" aria-expanded="false">
+                  <span class="toggle-text">Stack (26)</span>
+                  <span class="toggle-plus" aria-hidden="true">+</span>
+                </button>
+              </div>
+              <p class="ledger-summary">
+                Led AWS solution architecture, Infrastructure as Code (Terraform, CDK, CloudFormation), GitOps pipelines, and Python-based automation and analytics tooling.
+              </p>
+              <div class="ledger-primary-tags">
+                <span>AWS (IAM · Lambda · Redshift · DynamoDB)</span>
+                <span>Terraform &amp; CDK</span>
+                <span>GitOps</span>
+                <span>Python · Django · Flask</span>
+              </div>
+              <div class="ledger-stack-drawer" aria-hidden="true">
+                <div class="drawer-inner">
+                  <p class="drawer-label">Verified Skills</p>
+                  <ul class="stack-list">
+                    <li>Amazon Web Services (AWS)</li>
+                    <li>AWS IAM</li>
+                    <li>AWS Lambda</li>
+                    <li>AWS CloudFormation</li>
+                    <li>AWS CDK</li>
+                    <li>Amazon Redshift</li>
+                    <li>Amazon DynamoDB</li>
+                    <li>Terraform</li>
+                    <li>HashiCorp</li>
+                    <li>Solution Architecture</li>
+                    <li>GitOps</li>
+                    <li>Ansible</li>
+                    <li>Deployment Strategies</li>
+                    <li>Python</li>
+                    <li>Django</li>
+                    <li>Flask</li>
+                    <li>SQLAlchemy</li>
+                    <li>Pandas &amp; Seaborn</li>
+                    <li>TypeScript &amp; JavaScript</li>
+                    <li>Bash</li>
+                    <li>Git / GitHub / GitLab</li>
+                  </ul>
+                </div>
+              </div>
             </div>
-          </div>
-        </li>
-      </ol>
+          </li>
+
+          <!-- 5. Genesys -->
+          <li class="ledger-entry reveal" data-tags="distributed systems">
+            <span class="timeline-node" aria-hidden="true"></span>
+            <div class="ledger-period">
+              <span class="period-years">2015 — 2019</span>
+              <span class="period-meta">4 yrs</span>
+              <span class="period-loc">Markham, ON</span>
+            </div>
+            <div class="ledger-body">
+              <div class="ledger-top">
+                <div>
+                  <h3 class="ledger-company">Genesys</h3>
+                  <div class="progression-list">
+                    <p class="ledger-role">Senior Software Analyst <span class="sub-dates">Apr 2019 – May 2019</span></p>
+                    <p class="ledger-role is-secondary">Software Analyst <span class="sub-dates">Mar 2016 – Apr 2019</span></p>
+                    <p class="ledger-role is-secondary">Associate Software Analyst <span class="sub-dates">Jun 2015 – Mar 2016 · GVG, GIR</span></p>
+                  </div>
+                </div>
+                <button type="button" class="stack-toggle" aria-expanded="false">
+                  <span class="toggle-text">Stack (7)</span>
+                  <span class="toggle-plus" aria-hidden="true">+</span>
+                </button>
+              </div>
+              <p class="ledger-summary">
+                Four-year progression on enterprise voice and interaction recording platforms (GVG, GIR), engineering Java/Spring Boot and Python services alongside performance testing and BDD automation.
+              </p>
+              <div class="ledger-primary-tags">
+                <span>Python</span>
+                <span>Java &amp; Spring Boot</span>
+                <span>AWS</span>
+                <span>Performance Testing</span>
+                <span>Behave &amp; TestNG</span>
+              </div>
+              <div class="ledger-stack-drawer" aria-hidden="true">
+                <div class="drawer-inner">
+                  <p class="drawer-label">Verified Skills</p>
+                  <ul class="stack-list">
+                    <li>Python</li>
+                    <li>Java</li>
+                    <li>Spring Boot</li>
+                    <li>Amazon Web Services (AWS)</li>
+                    <li>Performance Testing</li>
+                    <li>Behave</li>
+                    <li>TestNG</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </li>
+
+          <!-- 6. AMD -->
+          <li class="ledger-entry reveal" data-tags="systems">
+            <span class="timeline-node" aria-hidden="true"></span>
+            <div class="ledger-period">
+              <span class="period-years">2013 — 2014</span>
+              <span class="period-meta">1 yr 1 mo · Internship</span>
+              <span class="period-loc">Markham, ON</span>
+            </div>
+            <div class="ledger-body">
+              <div class="ledger-top">
+                <div>
+                  <h3 class="ledger-company">AMD</h3>
+                  <p class="ledger-role">ASIC Design Verification Engineer (Intern)</p>
+                </div>
+                <button type="button" class="stack-toggle" aria-expanded="false">
+                  <span class="toggle-text">Stack (5)</span>
+                  <span class="toggle-plus" aria-hidden="true">+</span>
+                </button>
+              </div>
+              <p class="ledger-summary">
+                Built pre-silicon verification infrastructure and hardware-level testbenches during University of Toronto PEY co-op, grounding a lasting intuition for computer architecture.
+              </p>
+              <div class="ledger-primary-tags">
+                <span>SystemVerilog</span>
+                <span>UVM / OVM</span>
+                <span>C &amp; C++</span>
+                <span>Perl</span>
+              </div>
+              <div class="ledger-stack-drawer" aria-hidden="true">
+                <div class="drawer-inner">
+                  <p class="drawer-label">Hardware &amp; Verification Foundations</p>
+                  <ul class="stack-list">
+                    <li>SystemVerilog</li>
+                    <li>UVM</li>
+                    <li>OVM</li>
+                    <li>C / C++</li>
+                    <li>Perl</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </div>
     </section>
 
     <!-- Section 03: Technical Craft Matrix -->
@@ -556,6 +615,57 @@
         <div class="section-title-row">
           <h2 class="section-title" id="craft-heading">Technical <em>Taxonomy</em></h2>
           <p class="section-deck">A production-tested toolkit spanning Go and Python services, Kubernetes deployments, observability, and Terraform-managed cloud environments.</p>
+        </div>
+      </div>
+
+      <!-- Editorial Visual Feature Plate II -->
+      <div class="craft-feature reveal">
+        <figure class="craft-plate reveal-plate">
+          <div class="plate-viewport">
+            <img
+              src="assets/editorial-experiments.jpg"
+              alt="Minimalist editorial architectural print showing overlapping Gaussian distribution curves, modular geometric blocks, and terracotta focal intersection"
+              class="plate-art"
+              data-parallax="14"
+              loading="lazy"
+            >
+            <span class="plate-beacon" style="--x: 48.5%; --y: 42.1%" aria-hidden="true"></span>
+          </div>
+          <figcaption class="plate-caption is-compact">
+            <span class="plate-tag">PLATE II · EXPERIMENTATION &amp; MODULAR CRAFT</span>
+            <span class="plate-coords">GO · PYTHON · TYPESCRIPT</span>
+          </figcaption>
+        </figure>
+
+        <div class="craft-editorial-note">
+          <span class="note-kicker">Engineering Philosophy</span>
+          <h3 class="note-heading">Measured in <em>production outcomes</em>, not abstraction layers.</h3>
+          <p class="note-body">
+            Whether shipping an A/B-tested feature on a Go gRPC service to lift system profitability or building an internal TypeScript and Python tool that saves hours across engineering teams, the guiding principle stays the same: make complex systems legible, measurable, and resilient.
+          </p>
+          <div class="note-pillars">
+            <div class="pillar-item">
+              <span class="pillar-num">01</span>
+              <div>
+                <strong>Experiment-Driven Impact</strong>
+                <p>Tight hypothesis loops with Data Science and Analytics to verify real-world lift.</p>
+              </div>
+            </div>
+            <div class="pillar-item">
+              <span class="pillar-num">02</span>
+              <div>
+                <strong>In-House Engineering Leverage</strong>
+                <p>Purpose-built internal tools in Python, Go, and TypeScript that eliminate toil.</p>
+              </div>
+            </div>
+            <div class="pillar-item">
+              <span class="pillar-num">03</span>
+              <div>
+                <strong>Clean Cloud Execution</strong>
+                <p>Reliable workloads deployed cleanly onto Kubernetes clusters with clear telemetry.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -734,13 +844,15 @@
             Ivor is a very talented software and systems engineer… He repeatedly demonstrated the excellent ability to dive into unfamiliar code, figure out how it worked, and fix bugs or implement new features — and went on to teach our whole team so we had deeper resiliency of knowledge across our group.
           </blockquote>
 
-          <div class="full-endorsement" id="fullEndorsement" hidden>
-            <p>
-              “I had the good fortune of Ivor joining my team at the beginning of 2022, where we worked together for a full year. Ivor is a very talented software and systems engineer. One of my favorite things about working with Ivor is his deep understanding of and passion for technical improvements to our code and systems. Very early on after he joined Wayfair, Ivor was fixing bugs in our service startup and health checks (an area of code that we had inherited from another team and didn't understand well). Ivor not only quickly learned about this topic, and fixed the bugs; but he went on to teach our whole team about this functionality so we had a deeper understanding and resiliency of knowledge across our group.
-            </p>
-            <p>
-              Another big win that Ivor contributed to our team was taking a ‘de-prioritized’ but important project and pulling it in to get it finished. Without Ivor's help and determination to go above and beyond what was expected, this work was going to be pushed off to the next quarter. We reaped great benefits from Ivor's effort here, including goodwill from our stakeholders who requested the work, and immediate cloud cost savings from cleaning up a large number of stale Kubernetes resources. Ivor has a strong inclination for technical improvements and was often helpfully raising issues with myself in 1:1 meetings or with our team to modernize and maintain our codebases. He repeatedly demonstrated the excellent ability to dive into unfamiliar code, figure out how it worked, and fix bugs or implement new features. I highly recommend Ivor and only regret that our time together was so short — I would love to work with him again.”
-            </p>
+          <div class="full-endorsement" id="fullEndorsement" aria-hidden="true">
+            <div class="drawer-inner">
+              <p>
+                “I had the good fortune of Ivor joining my team at the beginning of 2022, where we worked together for a full year. Ivor is a very talented software and systems engineer. One of my favorite things about working with Ivor is his deep understanding of and passion for technical improvements to our code and systems. Very early on after he joined Wayfair, Ivor was fixing bugs in our service startup and health checks (an area of code that we had inherited from another team and didn't understand well). Ivor not only quickly learned about this topic, and fixed the bugs; but he went on to teach our whole team about this functionality so we had a deeper understanding and resiliency of knowledge across our group.
+              </p>
+              <p>
+                Another big win that Ivor contributed to our team was taking a ‘de-prioritized’ but important project and pulling it in to get it finished. Without Ivor's help and determination to go above and beyond what was expected, this work was going to be pushed off to the next quarter. We reaped great benefits from Ivor's effort here, including goodwill from our stakeholders who requested the work, and immediate cloud cost savings from cleaning up a large number of stale Kubernetes resources. Ivor has a strong inclination for technical improvements and was often helpfully raising issues with myself in 1:1 meetings or with our team to modernize and maintain our codebases. He repeatedly demonstrated the excellent ability to dive into unfamiliar code, figure out how it worked, and fix bugs or implement new features. I highly recommend Ivor and only regret that our time together was so short — I would love to work with him again.”
+              </p>
+            </div>
           </div>
 
           <div class="endorsement-footer">
@@ -785,7 +897,7 @@
     <div class="colophon-meta">
       <p>Typeset in Cormorant Garamond, Plus Jakarta Sans &amp; JetBrains Mono · Toronto, Ontario, Canada</p>
       <p class="colophon-right">
-        <span id="currentYear"></span> © Ivor Chen · Press <kbd>T</kbd> for Paper / Ink
+        <span id="currentYear"></span> © Ivor Chen · Press <kbd>T</kbd> for Auto / Paper / Ink
       </p>
     </div>
   </footer>
