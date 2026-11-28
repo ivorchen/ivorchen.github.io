@@ -222,6 +222,13 @@
       link.classList.toggle('is-active', link.dataset.section === activeId);
     });
 
+    // Gray out portrait only after scrolling below the Profile section
+    const profileSection = sections[0];
+    if (profileSection && profileSection.id === 'profile') {
+      const belowProfile = scrollTop >= profileSection.offsetTop + profileSection.offsetHeight - 150;
+      document.body.classList.toggle('is-below-profile', belowProfile);
+    }
+
     // Career Ledger scroll-drawn timeline rail & active nodes
     if (careerLedger && timelineFill) {
       const ledgerRect = careerLedger.getBoundingClientRect();
