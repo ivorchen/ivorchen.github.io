@@ -1527,6 +1527,10 @@ body.is-below-profile .dossier-card:hover .portrait-frame img {
   gap: 1.5rem;
 }
 
+.works-grid > .work-plate:nth-child(odd):last-child {
+  grid-column: 1 / -1;
+}
+
 .work-plate {
   position: relative;
   display: flex;
