@@ -864,5 +864,17 @@
     }
   });
 
+  // Ensure clicking the brand pill ("#top") always scrolls cleanly to y = 0
+  document.querySelectorAll('a[href="#top"]').forEach((anchor) => {
+    anchor.addEventListener('click', (event) => {
+      event.preventDefault();
+      playCue('tick');
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+      if (history.replaceState) {
+        history.replaceState(null, '', '#top');
+      }
+    });
+  });
+
   updateScroll();
 })();
