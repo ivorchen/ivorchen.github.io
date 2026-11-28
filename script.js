@@ -228,7 +228,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. Scroll Progress, Nav Spy, Below-Profile Portrait Grayscale, Rail & Parallax
+  // 5. Zero-Reflow Scroll Loop (Cached Layout Metrics + GPU Transforms Only)
   // --------------------------------------------------------------------------
   const navLinks = Array.from(document.querySelectorAll('.nav-pill[data-section]'));
   const sections = navLinks.map((a) => document.getElementById(a.dataset.section || '')).filter(Boolean);
@@ -236,75 +236,119 @@
   const parallaxNodes = Array.from(document.querySelectorAll('[data-parallax]'));
   const revealNodes = Array.from(document.querySelectorAll('.rv'));
 
-  const revealPassed = () => {
-    const limit = window.innerHeight * 0.98;
-    revealNodes.forEach((node) => {
-      if (!node.classList.contains('in')) {
-        if (node.getBoundingClientRect().top <= limit) {
-          node.classList.add('in');
-        }
-      }
-    });
+  let layout = {
+    vh: window.innerHeight,
+    docHeight: 1,
+    profileBottom: 900,
+    sectionTops: [],
+    ledgerTop: 0,
+    ledgerHeight: 1,
+    cardTops: [],
+    parallaxItems: [],
   };
 
-  let ticking = false;
-  const updateScroll = () => {
-    ticking = false;
-    const scrollTop = window.scrollY;
+  function measureLayout() {
+    const sy = window.scrollY;
     const vh = window.innerHeight;
-    const docHeight = document.documentElement.scrollHeight - vh;
+    const docHeight = Math.max(1, document.documentElement.scrollHeight - vh);
+    const sectionTops = sections.map((sec) => ({
+      id: sec.id,
+      top: sec.getBoundingClientRect().top + sy,
+      height: sec.offsetHeight,
+    }));
+    const profileEntry = sectionTops.find((s) => s.id === 'profile');
+    const profileBottom = profileEntry ? profileEntry.top + profileEntry.height : 900;
 
-    if (progressBar) {
-      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
-      progressBar.style.width = `${pct}%`;
+    let ledgerTop = 0;
+    let ledgerHeight = 1;
+    if (careerLedger) {
+      const lr = careerLedger.getBoundingClientRect();
+      ledgerTop = lr.top + sy;
+      ledgerHeight = Math.max(1, lr.height);
     }
 
-    let activeId = sections[0]?.id || '';
-    for (const sec of sections) {
-      if (sec.offsetTop - 150 <= scrollTop) {
-        activeId = sec.id;
-      }
-    }
-    navLinks.forEach((link) => {
-      link.classList.toggle('is-active', link.dataset.section === activeId);
+    const cardTops = ledgerCards.map((card) => ({
+      el: card,
+      hidden: card.classList.contains('is-filtered-out'),
+      top: card.classList.contains('is-filtered-out') ? Infinity : card.getBoundingClientRect().top + sy,
+    }));
+
+    const parallaxItems = parallaxNodes.map((img) => {
+      const parent = img.parentElement;
+      const pr = parent ? parent.getBoundingClientRect() : null;
+      return {
+        img,
+        speed: Number(img.dataset.parallax || 12),
+        center: pr ? pr.top + sy + pr.height / 2 : 0,
+        top: pr ? pr.top + sy : 0,
+        bottom: pr ? pr.bottom + sy : 0,
+      };
     });
 
-    // Portrait stays colorful in #profile, grays out only when scrolled below #profile
-    const profileSec = sections[0];
-    if (profileSec && profileSec.id === 'profile') {
-      const below = scrollTop >= profileSec.offsetTop + profileSec.offsetHeight - 150;
+    layout = { vh, docHeight, profileBottom, sectionTops, ledgerTop, ledgerHeight, cardTops, parallaxItems };
+  }
+
+  let lastActiveId = '';
+  let lastBelowProfile = false;
+  let ticking = false;
+
+  const updateScroll = () => {
+    ticking = false;
+    const sy = window.scrollY;
+    const { vh, docHeight, profileBottom, sectionTops, ledgerTop, ledgerHeight, cardTops, parallaxItems } = layout;
+
+    // GPU-only scroll progress meter
+    if (progressBar) {
+      const pct = Math.min(1, Math.max(0, sy / docHeight));
+      progressBar.style.transform = `scaleX(${pct.toFixed(4)})`;
+    }
+
+    // Active section nav spy (zero DOM reads)
+    let activeId = sectionTops[0]?.id || '';
+    for (let i = 0; i < sectionTops.length; i++) {
+      if (sectionTops[i].top - 150 <= sy) {
+        activeId = sectionTops[i].id;
+      }
+    }
+    if (activeId !== lastActiveId) {
+      lastActiveId = activeId;
+      navLinks.forEach((link) => {
+        link.classList.toggle('is-active', link.dataset.section === activeId);
+      });
+    }
+
+    // Portrait stays colorful in #profile, grays out only below #profile
+    const below = sy >= profileBottom - 150;
+    if (below !== lastBelowProfile) {
+      lastBelowProfile = below;
       document.body.classList.toggle('is-below-profile', below);
     }
 
-    // Career Ledger scroll-drawn timeline rail
-    if (careerLedger && timelineFill) {
-      const rect = careerLedger.getBoundingClientRect();
-      const focusLine = vh * 0.58;
-      const pct = Math.min(1, Math.max(0, (focusLine - rect.top) / Math.max(1, rect.height)));
-      timelineFill.style.height = `${(pct * 100).toFixed(2)}%`;
-
-      ledgerCards.forEach((card) => {
-        if (card.classList.contains('is-filtered-out')) return;
-        card.classList.toggle('is-passed', card.getBoundingClientRect().top <= focusLine);
-      });
-    }
-
-    // Subtle parallax on artwork plates
-    if (!reducedMotion) {
-      parallaxNodes.forEach((img) => {
-        const speed = Number(img.dataset.parallax || 14);
-        const parent = img.parentElement;
-        if (!parent) return;
-        const rect = parent.getBoundingClientRect();
-        if (rect.bottom >= -40 && rect.top <= vh + 40) {
-          const offset = (rect.top + rect.height / 2 - vh / 2) / vh;
-          const shift = Math.max(-speed, Math.min(speed, offset * -speed * 1.35));
-          img.style.setProperty('--parallax-y', `${shift.toFixed(1)}px`);
+    // Career Ledger GPU-only timeline rail
+    const focusY = sy + vh * 0.58;
+    if (timelineFill && ledgerHeight > 1) {
+      const pct = Math.min(1, Math.max(0, (focusY - ledgerTop) / ledgerHeight));
+      timelineFill.style.transform = `scaleY(${pct.toFixed(4)})`;
+      for (let i = 0; i < cardTops.length; i++) {
+        const c = cardTops[i];
+        if (!c.hidden) {
+          c.el.classList.toggle('is-passed', c.top <= focusY);
         }
-      });
+      }
     }
 
-    revealPassed();
+    // Pure math parallax (zero getBoundingClientRect during scroll!)
+    if (!reducedMotion) {
+      const viewCenter = sy + vh / 2;
+      for (let i = 0; i < parallaxItems.length; i++) {
+        const p = parallaxItems[i];
+        if (p.bottom >= sy - 60 && p.top <= sy + vh + 60) {
+          const offset = (p.center - viewCenter) / vh;
+          const shift = Math.max(-p.speed, Math.min(p.speed, offset * -p.speed * 1.25));
+          p.img.style.setProperty('--parallax-y', `${shift.toFixed(1)}px`);
+        }
+      }
+    }
   };
 
   const requestScroll = () => {
@@ -314,12 +358,32 @@
     }
   };
 
+  const refreshMetricsAndScroll = () => {
+    measureLayout();
+    requestScroll();
+  };
+
+  let resizeTimer = null;
   window.addEventListener('scroll', requestScroll, { passive: true });
   window.addEventListener('resize', () => {
-    requestScroll();
-    positionFilterThumb();
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      refreshMetricsAndScroll();
+      positionFilterThumb();
+    }, 120);
   }, { passive: true });
-  window.addEventListener('hashchange', () => setTimeout(requestScroll, 120));
+
+  window.addEventListener('hashchange', () => {
+    setTimeout(() => {
+      const limit = window.innerHeight * 0.98;
+      revealNodes.forEach((n) => {
+        if (!n.classList.contains('in') && n.getBoundingClientRect().top <= limit) {
+          n.classList.add('in');
+        }
+      });
+      refreshMetricsAndScroll();
+    }, 120);
+  });
 
   if ('IntersectionObserver' in window) {
     const obs = new IntersectionObserver(
@@ -331,12 +395,17 @@
           }
         });
       },
-      { threshold: 0.05, rootMargin: '0px 0px -20px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px 40px 0px' }
     );
-    revealNodes.forEach((n) => obs.observe(n));
+    revealNodes.forEach((n) => {
+      if (!n.classList.contains('in')) obs.observe(n);
+    });
   } else {
     revealNodes.forEach((n) => n.classList.add('in'));
   }
+
+  window.addEventListener('load', refreshMetricsAndScroll, { once: true });
+  measureLayout();
 
   // --------------------------------------------------------------------------
   // 6. Animated Tabular Metric Counters
@@ -409,14 +478,17 @@
         const tags = (card.dataset.tags || '').split(/\s+/);
         card.classList.toggle('is-filtered-out', !(filter === 'all' || tags.includes(filter)));
       });
-      requestScroll();
+      refreshMetricsAndScroll();
     });
   });
 
   // Initial sliding thumb placement once fonts settle
   requestAnimationFrame(positionFilterThumb);
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(positionFilterThumb);
+    document.fonts.ready.then(() => {
+      positionFilterThumb();
+      refreshMetricsAndScroll();
+    });
   }
 
   const setDrawer = (btn, open) => {
@@ -426,6 +498,7 @@
     btn.setAttribute('aria-expanded', String(open));
     drawer.setAttribute('aria-hidden', String(!open));
     drawer.classList.toggle('is-open', open);
+    setTimeout(refreshMetricsAndScroll, 400);
   };
 
   stackButtons.forEach((btn) => {
@@ -491,26 +564,48 @@
   if (copyEmailFooter) copyEmailFooter.addEventListener('click', copyEmail);
 
   // --------------------------------------------------------------------------
-  // 10. Pointer Spotlight on Work Cards + Subtle 3D Tilt on Dossier Card
+  // 10. rAF-Throttled Pointer Spotlight & Subtle 3D Tilt
   // --------------------------------------------------------------------------
   document.querySelectorAll('.work-card').forEach((card) => {
+    let raf = 0;
+    let lastX = 0;
+    let lastY = 0;
     card.addEventListener('pointermove', (event) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
-      card.style.setProperty('--my', `${event.clientY - rect.top}px`);
-    });
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${(lastX - rect.left).toFixed(0)}px`);
+        card.style.setProperty('--my', `${(lastY - rect.top).toFixed(0)}px`);
+      });
+    }, { passive: true });
   });
 
   if (!reducedMotion) {
     document.querySelectorAll('[data-tilt]').forEach((card) => {
       const maxTilt = Number(card.dataset.tilt || 5);
+      let raf = 0;
+      let lastX = 0;
+      let lastY = 0;
       card.addEventListener('pointermove', (event) => {
-        const rect = card.getBoundingClientRect();
-        const px = (event.clientX - rect.left) / rect.width - 0.5;
-        const py = (event.clientY - rect.top) / rect.height - 0.5;
-        card.style.transform = `rotateX(${(-py * maxTilt).toFixed(2)}deg) rotateY(${(px * maxTilt).toFixed(2)}deg)`;
-      });
+        lastX = event.clientX;
+        lastY = event.clientY;
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          const rect = card.getBoundingClientRect();
+          const px = (lastX - rect.left) / rect.width - 0.5;
+          const py = (lastY - rect.top) / rect.height - 0.5;
+          card.style.transform = `rotateX(${(-py * maxTilt).toFixed(2)}deg) rotateY(${(px * maxTilt).toFixed(2)}deg)`;
+        });
+      }, { passive: true });
       card.addEventListener('pointerleave', () => {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
         card.style.transform = 'rotateX(0deg) rotateY(0deg)';
       });
     });
@@ -573,6 +668,8 @@
   const inspectSlug = document.getElementById('inspectSlug');
   const inspectSummary = document.getElementById('inspectSummary');
   const inspectPoints = document.getElementById('inspectPoints');
+  const inspectMailLink = document.getElementById('inspectMailLink');
+  const inspectCopyEmail = document.getElementById('inspectCopyEmail');
 
   const openInspector = (repoKey) => {
     const data = PRIVATE_REPOS[repoKey];
@@ -583,9 +680,20 @@
     inspectSlug.textContent = data.slug;
     inspectSummary.textContent = data.summary;
     inspectPoints.innerHTML = data.points.map((p) => `<li>${p}</li>`).join('');
+    if (inspectMailLink) {
+      const subject = encodeURIComponent(`Project Inquiry: ${data.title} (${data.slug})`);
+      const body = encodeURIComponent(
+        `Hi Ivor,\n\nI saw ${data.title} (${data.slug}) on your personal site and would love to ask about the project details and architecture.\n\nBest,`
+      );
+      inspectMailLink.href = `mailto:ivorchen0810@hotmail.com?subject=${subject}&body=${body}`;
+    }
     inspectBackdrop.hidden = false;
     inspectClose?.focus();
   };
+
+  if (inspectCopyEmail) {
+    inspectCopyEmail.addEventListener('click', copyEmail);
+  }
 
   const closeInspector = () => {
     if (!inspectBackdrop || inspectBackdrop.hidden) return;

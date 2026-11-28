@@ -32,10 +32,11 @@
 - **Semantic Status**: `#34D399` (Emerald)
 
 ## 3. Typography
-- **Display Font**: `Instrument Serif` — weight `400` (regular & italic), tracking `-0.025em`, line-height `0.98–1.08`
+- **Display & Heading Font**: `Plus Jakarta Sans` — weights `500`, `600`, tracking `-0.032em`, line-height `1.04–1.12` (crisp modern design-engineer grotesque, never condensed)
+- **Editorial Italic Accent**: `Newsreader` (optical-size variable serif, `italic 400`) reserved selectively for emphasized display phrases, pull quotes, motto, and the `IC` monogram
 - **UI / Body Font**: `Inter` — weights `400`, `500`, `600` (strict weight cap `< 700`, OpenType `'cv01' on, 'ss03' on`)
 - **Monospace Font**: `JetBrains Mono` — metadata, dates, keycaps, badges, and `font-variant-numeric: tabular-nums` everywhere
-- **Scale**: `11 / 12 / 14 / 15.5 / 18 / 24 / 36 / 52 / 76px`
+- **Scale**: `11 / 12 / 14 / 15.5 / 18 / 24 / 36 / 48 / 64px`
 
 ## 4. Spacing, Layout & Shape
 - **Base Unit**: `4px`
