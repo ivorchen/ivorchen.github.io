@@ -731,6 +731,8 @@
     { label: 'Open LinkedIn Profile', hint: '↗', run: () => window.open('https://www.linkedin.com/in/ivor-chen-9380a64b/', '_blank', 'noopener') },
     { label: 'Open GitHub (@ivorchen)', hint: '↗', run: () => window.open('https://github.com/ivorchen', '_blank', 'noopener') },
     { label: 'Open ui-design-craft Repo', hint: '↗', run: () => window.open('https://github.com/ivorchen/ui-design-craft', '_blank', 'noopener') },
+    { label: 'Open DesignMD Studio (Live)', hint: '↗', run: () => window.open('https://designmd.mem-dev.work/', '_blank', 'noopener') },
+    { label: 'Open DesignMDPlayground Repo', hint: '↗', run: () => window.open('https://github.com/ivorchen/DesignMDPlayground', '_blank', 'noopener') },
   ];
 
   let cmdIndex = 0;
