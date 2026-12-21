@@ -165,6 +165,24 @@
       .btn-primary:hover { filter: brightness(1.07); }
       .btn-primary:active { transform: translateY(1px); }
 
+      /* How-to-play strip: always visible right under the arena, so the
+         ultimate (and every other move) is in the instructions up front,
+         not only in the sidebar card below the fold. */
+      .howto {
+        display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center;
+        padding: 10px 16px; background: #0e1226; border-top: 1px solid var(--line);
+        font-size: 12.5px; line-height: 1.9; color: var(--muted);
+      }
+      .howto .howto-title {
+        font-weight: 700; letter-spacing: .18em; font-size: 11px; color: var(--text);
+        text-transform: uppercase; white-space: nowrap;
+      }
+      .howto .who { font-weight: 700; letter-spacing: .06em; }
+      .howto .who.p1 { color: var(--p1); } .howto .who.p2 { color: var(--p2); }
+      .howto .ult { color: #bef264; font-weight: 700; white-space: nowrap; }
+      .howto .ult-note { color: #bef264; font-weight: 600; flex: 1 1 100%; line-height: 1.55; }
+      .howto kbd { padding: 1px 6px; min-width: 22px; font-size: 11px; }
+      .howto kbd.ult-key { border-color: #65a30d; color: #d9f99d; background: #1a2e05; }
       .stage-bar {
         display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
         padding: 12px 16px; background: #12162c; border-top: 1px solid var(--line);
@@ -352,6 +370,13 @@
           </div>
         </div>
 
+        <div class="howto" aria-label="How to play">
+          <span class="howto-title">How to play</span>
+          <span><span class="who p1">P1</span> <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> block <kbd>F</kbd> punch <kbd>H</kbd> kick <kbd>G</kbd> skill <span class="ult"><kbd class="ult-key">J</kbd> Ultimate: Gas Blast</span></span>
+          <span><span class="who p2">P2</span> <kbd>&#8592;</kbd><kbd>&#8594;</kbd> move <kbd>&#8593;</kbd> jump <kbd>&#8595;</kbd> block <kbd>,</kbd> punch <kbd>/</kbd> kick <kbd>.</kbd> skill <span class="ult"><kbd class="ult-key">'</kbd> Ultimate: Gas Blast</span></span>
+          <span class="ult-note">Ultimate needs a full energy bar (it lights up green) — dash in, grab their head to your butt, fart-blast them skyward for 20 HP. Jump or block the dash to dodge; on touch, tap ULT.</span>
+        </div>
+
         <div class="stage-bar">
           <div class="segmented" role="group" aria-label="Game mode">
             <button type="button" id="modeOnline" aria-pressed="true">Online Room</button>
@@ -458,7 +483,7 @@
         </div>
 
         <div class="card">
-          <h2>Controls</h2>
+          <h2>Instructions</h2>
           <div class="keys">
             <div id="keysP1">
               <div class="col-head" style="color:var(--p1)">PLAYER 1</div>
@@ -468,7 +493,7 @@
               <div class="row"><kbd>F</kbd> Punch</div>
               <div class="row"><kbd>H</kbd> Kick</div>
               <div class="row"><kbd>G</kbd> Skill</div>
-              <div class="row"><kbd>J</kbd> Ultimate</div>
+              <div class="row" style="color:#bef264;font-weight:700"><kbd class="ult-key" style="border-color:#65a30d;color:#d9f99d;background:#1a2e05">J</kbd> Ultimate</div>
             </div>
             <div id="keysP2">
               <div class="col-head" style="color:var(--p2)">PLAYER 2</div>
@@ -478,9 +503,10 @@
               <div class="row"><kbd>,</kbd> Punch</div>
               <div class="row"><kbd>/</kbd> Kick</div>
               <div class="row"><kbd>.</kbd> Skill</div>
-              <div class="row"><kbd>'</kbd> Ultimate</div>
+              <div class="row" style="color:#bef264;font-weight:700"><kbd class="ult-key" style="border-color:#65a30d;color:#d9f99d;background:#1a2e05">'</kbd> Ultimate</div>
             </div>
           </div>
+          <p class="skill-line"><b style="color:#bef264">Ultimate: Gas Blast</b> — <b>P1: J</b>, <b>P2: '</b> (apostrophe), or tap <b>ULT</b> on touch. Needs a <span class="cost">full energy bar</span> (bar + ULT button light up green): dash in, grab their head to your butt, and fart-blast them into the air for <b>20 HP</b>. Jump or block during the dash to dodge the grab, or punch the dasher to interrupt — the full bar is spent either way.</p>
           <p class="note" id="controlsNote">Online: you control your own fighter with either key set (A/D/W/S/F/G/H/J or the arrow keys with , . / and '), or the touch pad under the arena. The ULT button lights up green when your energy bar is full. Your face photo is sent directly to your opponent&rsquo;s browser so they see your fighter&rsquo;s head.</p>
         </div>
       </aside>
