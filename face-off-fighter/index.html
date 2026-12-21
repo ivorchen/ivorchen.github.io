@@ -297,10 +297,13 @@
       .room-meta .btn-ghost { padding: 7px 12px; font-size: 12.5px; min-height: 36px; }
       .room-hint { margin: 11px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
       .touch.single { grid-template-columns: minmax(0, 1fr); }
-      .touch.single .touch-cluster { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .touch button.wide { grid-column: 1 / -1; }
+      .touch.single .touch-cluster { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+      .touch.single button.wide { grid-column: auto; }
       @media (max-width: 640px) {
         .segmented button { padding: 7px 10px; font-size: 12.5px; }
         .touch.single .touch-cluster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .touch.single button.wide { grid-column: 1 / -1; }
       }
     </style>
   </head>
@@ -366,7 +369,8 @@
             <button type="button" data-act="jump" aria-label="Player 1 jump"><span class="glyph">&#8593;</span>JUMP</button>
             <button type="button" data-act="block" aria-label="Player 1 block"><span class="glyph">&#9635;</span>BLOCK</button>
             <button type="button" data-act="punch" aria-label="Player 1 punch"><span class="glyph">&#9994;</span>PUNCH</button>
-            <button type="button" data-act="skill" aria-label="Player 1 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
+            <button type="button" data-act="kick" aria-label="Player 1 kick"><span class="glyph">&#129461;</span>KICK</button>
+            <button type="button" class="wide" data-act="skill" aria-label="Player 1 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
           </div>
           <div class="touch-cluster p2" data-player="1" id="touchP2">
             <div class="tc-label" id="touchLabel2">PLAYER 2</div>
@@ -375,7 +379,8 @@
             <button type="button" data-act="jump" aria-label="Player 2 jump"><span class="glyph">&#8593;</span>JUMP</button>
             <button type="button" data-act="block" aria-label="Player 2 block"><span class="glyph">&#9635;</span>BLOCK</button>
             <button type="button" data-act="punch" aria-label="Player 2 punch"><span class="glyph">&#9994;</span>PUNCH</button>
-            <button type="button" data-act="skill" aria-label="Player 2 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
+            <button type="button" data-act="kick" aria-label="Player 2 kick"><span class="glyph">&#129461;</span>KICK</button>
+            <button type="button" class="wide" data-act="skill" aria-label="Player 2 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
           </div>
         </div>
       </section>
@@ -413,7 +418,7 @@
             <input class="visually-hidden" type="file" id="photo1" accept="image/*" />
             <button class="remove-btn" id="remove1" type="button" hidden>Remove</button>
           </div>
-          <p class="skill-line"><b>Azure Blast</b> — a fast energy bolt. Costs <span class="cost">30 energy</span>; the gold bar refills as you fight.</p>
+          <p class="skill-line"><b>Azure Blast</b> — a fast energy bolt. Costs <span class="cost">30 energy</span>; the gold bar refills as you fight. Blocking it still chips for <b>3 HP</b>.</p>
         </div>
 
         <div class="card" id="card2">
@@ -432,7 +437,7 @@
             <input class="visually-hidden" type="file" id="photo2" accept="image/*" />
             <button class="remove-btn" id="remove2" type="button" hidden>Remove</button>
           </div>
-          <p class="skill-line"><b>Ember Blast</b> — slower, bigger, hits harder. Costs <span class="cost">30 energy</span>.</p>
+          <p class="skill-line"><b>Ember Blast</b> — slower, bigger, hits harder. Costs <span class="cost">30 energy</span>. Blocking it still chips for <b>4 HP</b>.</p>
         </div>
 
         <div class="card">
@@ -444,6 +449,7 @@
               <div class="row"><kbd>W</kbd> Jump</div>
               <div class="row"><kbd>S</kbd> Block</div>
               <div class="row"><kbd>F</kbd> Punch</div>
+              <div class="row"><kbd>H</kbd> Kick</div>
               <div class="row"><kbd>G</kbd> Skill</div>
             </div>
             <div id="keysP2">
@@ -452,10 +458,11 @@
               <div class="row"><kbd>&#8593;</kbd> Jump</div>
               <div class="row"><kbd>&#8595;</kbd> Block</div>
               <div class="row"><kbd>,</kbd> Punch</div>
+              <div class="row"><kbd>/</kbd> Kick</div>
               <div class="row"><kbd>.</kbd> Skill</div>
             </div>
           </div>
-          <p class="note" id="controlsNote">Online: you control your own fighter with either key set (A/D/W/S/F/G or the arrow keys with , and .), or the touch pad under the arena. Your face photo is sent directly to your opponent&rsquo;s browser so they see your fighter&rsquo;s head.</p>
+          <p class="note" id="controlsNote">Online: you control your own fighter with either key set (A/D/W/S/F/G/H or the arrow keys with , . and /), or the touch pad under the arena. Your face photo is sent directly to your opponent&rsquo;s browser so they see your fighter&rsquo;s head.</p>
         </div>
       </aside>
     </main>
@@ -505,6 +512,8 @@
         jump: function () { tone(300, 620, 0.16, "sine", 0.05); },
         punchSwing: function () { noiseBurst(0.09, 0.05, 2400); },
         punchHit: function () { noiseBurst(0.14, 0.16, 700); tone(150, 60, 0.14, "sine", 0.14); },
+        kickSwing: function () { noiseBurst(0.13, 0.06, 1500); },
+        kickHit: function () { noiseBurst(0.18, 0.18, 500); tone(110, 45, 0.2, "sine", 0.17); },
         block: function () { tone(220, 180, 0.09, "square", 0.05); },
         cast: function () { tone(880, 240, 0.28, "sawtooth", 0.06); noiseBurst(0.22, 0.05, 3200); },
         blastHit: function () { noiseBurst(0.3, 0.2, 1100); tone(320, 45, 0.32, "sine", 0.18); },
@@ -529,6 +538,7 @@
           onGround: true, blocking: false, moving: 0,
           walkPhase: Math.random() * 6, idlePhase: Math.random() * 6,
           punchT: 0, punchHitDone: false, punchCd: 0,
+          kickT: 0, kickHitDone: false, kickCd: 0,
           castT: 0, skillCd: 0, hurtT: 0, flashT: 0, koT: 0,
           img: null, aiThink: 0, aiMove: 0
         };
@@ -569,8 +579,8 @@
         fighters.forEach(function (f) {
           f.y = GROUND; f.vx = 0; f.vy = 0; f.hp = 100; f.energy = 40;
           f.onGround = true; f.blocking = false; f.moving = 0;
-          f.punchT = 0; f.castT = 0; f.hurtT = 0; f.flashT = 0; f.koT = 0;
-          f.punchCd = 0; f.skillCd = 0;
+          f.punchT = 0; f.kickT = 0; f.castT = 0; f.hurtT = 0; f.flashT = 0; f.koT = 0;
+          f.punchCd = 0; f.kickCd = 0; f.skillCd = 0;
         });
         projectiles = []; floaters = [];
         timeLeft = 60;
@@ -636,12 +646,18 @@
         sfx.jump();
       }
       function tryPunch(f) {
-        if (!canAct(f) || f.punchCd > 0 || f.castT > 0 || f.blocking) return;
+        if (!canAct(f) || f.punchCd > 0 || f.castT > 0 || f.kickT > 0 || f.blocking) return;
         f.punchT = 0.22; f.punchHitDone = false; f.punchCd = 0.4;
         sfx.punchSwing();
       }
+      function tryKick(f) {
+        // Foot hit: longer reach and more damage than a punch, slower recovery.
+        if (!canAct(f) || f.kickCd > 0 || f.castT > 0 || f.punchT > 0 || f.blocking) return;
+        f.kickT = 0.34; f.kickHitDone = false; f.kickCd = 0.65;
+        sfx.kickSwing();
+      }
       function trySkill(f) {
-        if (!canAct(f) || f.skillCd > 0 || f.blocking || f.energy < SKILL_COST) {
+        if (!canAct(f) || f.skillCd > 0 || f.kickT > 0 || f.blocking || f.energy < SKILL_COST) {
           if (state === "fight" && f.energy < SKILL_COST && f.skillCd <= 0) {
             addFloater(f.x, f.y - 205, "NEED ENERGY", "#fbbf24", 15);
           }
@@ -664,25 +680,28 @@
       }
       function applyHit(attacker, defender, dmg, knock, kind) {
         var blocked = defender.blocking && defender.onGround;
-        var dealt = blocked ? (kind === "skill" ? 2 : 1) : dmg;
+        // Chip damage: blocking a skill still costs ~28% of its full damage
+        // (Azure Blast 11 -> 3, Ember Blast 14 -> 4); blocked punches stay at 1.
+        var dealt = blocked ? (kind === "skill" ? Math.max(1, Math.round(dmg * 0.28)) : 1) : dmg;
         defender.hp = Math.max(0, defender.hp - dealt);
         defender.flashT = 0.14;
         defender.energy = Math.min(100, defender.energy + 6);
-        attacker.energy = Math.min(100, attacker.energy + (kind === "skill" ? 4 : 9));
+        attacker.energy = Math.min(100, attacker.energy + (kind === "skill" ? 4 : kind === "kick" ? 7 : 9));
         var dir = defender.x >= attacker.x ? 1 : -1;
         defender.vx = dir * (blocked ? knock * 0.35 : knock);
         if (!blocked) {
-          defender.hurtT = kind === "skill" ? 0.34 : 0.22;
-          defender.punchT = 0; defender.castT = 0;
+          defender.hurtT = kind === "skill" ? 0.34 : kind === "kick" ? 0.3 : 0.22;
+          defender.punchT = 0; defender.kickT = 0; defender.castT = 0;
           if (kind === "skill" && defender.onGround) { defender.vy = -260; defender.onGround = false; }
         }
         var hx = defender.x - dir * 26, hy = defender.y - 118;
         burst(hx, hy, blocked ? "#fbbf24" : attacker.colors.bright, blocked ? 8 : 16, blocked ? 150 : 260);
-        addFloater(defender.x, defender.y - 200, blocked ? "BLOCKED" : "-" + dealt,
-          blocked ? "#fbbf24" : "#ffffff", blocked ? 15 : 21);
-        shake = Math.max(shake, blocked ? 2 : (kind === "skill" ? 9 : 5));
+        addFloater(defender.x, defender.y - 200,
+          blocked ? (kind === "skill" ? "BLOCKED -" + dealt : "BLOCKED") : "-" + dealt,
+          blocked ? "#fbbf24" : "#ffffff", blocked ? 16 : 21);
+        shake = Math.max(shake, blocked ? 2 : (kind === "skill" ? 9 : kind === "kick" ? 7 : 5));
         if (kind === "skill" && !blocked) hitFreeze = 0.045;
-        if (blocked) sfx.block(); else if (kind === "skill") sfx.blastHit(); else sfx.punchHit();
+        if (blocked) sfx.block(); else if (kind === "skill") sfx.blastHit(); else if (kind === "kick") sfx.kickHit(); else sfx.punchHit();
         syncHud(false);
         if (defender.hp <= 0) endRound(attacker, true);
       }
@@ -774,9 +793,10 @@
       var touchHeld = [{}, {}];
       var KEYMAP = {
         KeyA: [0, "left"], KeyD: [0, "right"], KeyW: [0, "jump"], KeyS: [0, "block"],
-        KeyF: [0, "punch"], KeyG: [0, "skill"],
+        KeyF: [0, "punch"], KeyG: [0, "skill"], KeyH: [0, "kick"],
         ArrowLeft: [1, "left"], ArrowRight: [1, "right"], ArrowUp: [1, "jump"], ArrowDown: [1, "block"],
-        Comma: [1, "punch"], Period: [1, "skill"], KeyK: [1, "punch"], KeyL: [1, "skill"]
+        Comma: [1, "punch"], Period: [1, "skill"], Slash: [1, "kick"],
+        KeyK: [1, "punch"], KeyL: [1, "skill"], Semicolon: [1, "kick"]
       };
       function isTyping() {
         var el = document.activeElement;
@@ -799,13 +819,14 @@
           // Either key set drives your own fighter.
           if (netRole === "guest") {
             sendGuestInput();
-            if (act === "jump" || act === "punch" || act === "skill") {
+            if (act === "jump" || act === "punch" || act === "kick" || act === "skill") {
               sendMsg({ t: "action", act: act });
             }
           } else if (netRole === "host") {
             var hf = fighters[0];
             if (act === "jump") tryJump(hf);
             else if (act === "punch") tryPunch(hf);
+            else if (act === "kick") tryKick(hf);
             else if (act === "skill") trySkill(hf);
           }
           return;
@@ -814,6 +835,7 @@
         if (map[0] === 1 && mode === "cpu") return;
         if (act === "jump") tryJump(f);
         else if (act === "punch") tryPunch(f);
+        else if (act === "kick") tryKick(f);
         else if (act === "skill") trySkill(f);
       });
       document.addEventListener("keyup", function (ev) {
@@ -864,7 +886,7 @@
             touchHeld[idx][act] = true;
             if (mode === "online" && netRole === "guest") {
               sendGuestInput();
-              if (act === "jump" || act === "punch" || act === "skill") {
+              if (act === "jump" || act === "punch" || act === "kick" || act === "skill") {
                 sendMsg({ t: "action", act: act });
               }
               return;
@@ -872,6 +894,7 @@
             var f = fighters[idx];
             if (act === "jump") tryJump(f);
             else if (act === "punch") tryPunch(f);
+        else if (act === "kick") tryKick(f);
             else if (act === "skill") trySkill(f);
           }
           function up(ev) {
@@ -908,12 +931,13 @@
         if (f.aiThink <= 0) {
           f.aiThink = 0.14 + Math.random() * 0.14;
           if (adist > 300 && f.energy >= SKILL_COST && Math.random() < 0.6) trySkill(f);
-          else if (adist < 92 && Math.random() < 0.75) tryPunch(f);
+          else if (adist < 92 && Math.random() < 0.75) { if (Math.random() < 0.35) tryKick(f); else tryPunch(f); }
+          else if (adist < 132 && Math.random() < 0.45) tryKick(f);
           else if (adist < 130 && Math.random() < 0.18) tryJump(f);
           f.aiMove = adist > 84 ? dir : (Math.random() < 0.25 ? -dir : 0);
-          if (opp.punchT > 0 && adist < 110 && Math.random() < 0.5) f.aiMove = 0;
+          if ((opp.punchT > 0 || opp.kickT > 0) && adist < 140 && Math.random() < 0.5) f.aiMove = 0;
         }
-        if (opp.punchT > 0 && adist < 105 && f.onGround && Math.random() < 0.6) input.block = true;
+        if ((opp.punchT > 0 && adist < 105 || opp.kickT > 0 && adist < 140) && f.onGround && Math.random() < 0.6) input.block = true;
         else if (f.aiMove < 0) input.left = true;
         else if (f.aiMove > 0) input.right = true;
         return input;
@@ -922,17 +946,18 @@
       /* ---------------- Update ---------------- */
       function updateFighter(f, opp, input, dt) {
         f.idlePhase += dt;
-        ["punchCd", "skillCd", "hurtT", "flashT"].forEach(function (k) {
+        ["punchCd", "kickCd", "skillCd", "hurtT", "flashT"].forEach(function (k) {
           if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
         });
         if (f.punchT > 0) f.punchT = Math.max(0, f.punchT - dt);
+        if (f.kickT > 0) f.kickT = Math.max(0, f.kickT - dt);
         if (f.castT > 0) f.castT = Math.max(0, f.castT - dt);
         if (f.koT > 0) f.koT += dt;
 
         var fighting = state === "fight" && f.hp > 0;
-        f.blocking = !!(fighting && input.block && f.onGround && f.hurtT <= 0 && f.punchT <= 0 && f.castT <= 0);
+        f.blocking = !!(fighting && input.block && f.onGround && f.hurtT <= 0 && f.punchT <= 0 && f.kickT <= 0 && f.castT <= 0);
         var move = 0;
-        if (fighting && f.hurtT <= 0 && !f.blocking && f.castT <= 0) {
+        if (fighting && f.hurtT <= 0 && !f.blocking && f.castT <= 0 && f.kickT <= 0) {
           if (input.left) move -= 1;
           if (input.right) move += 1;
         }
@@ -969,6 +994,15 @@
           if (dx > 18 && dx < 102 && dy < 78 && opp.hp > 0) {
             f.punchHitDone = true;
             applyHit(f, opp, 6, 300, "punch");
+          }
+        }
+        // Kick hit window: reaches farther than the punch
+        if (f.kickT > 0.12 && f.kickT < 0.28 && !f.kickHitDone && state === "fight") {
+          var kdx = (opp.x - f.x) * f.facing;
+          var kdy = Math.abs((opp.y - 110) - (f.y - 110));
+          if (kdx > 18 && kdx < 130 && kdy < 85 && opp.hp > 0) {
+            f.kickHitDone = true;
+            applyHit(f, opp, 9, 430, "kick");
           }
         }
       }
@@ -1260,7 +1294,8 @@
         var crouch = f.blocking ? 9 : 0;
         var hurtLean = f.hurtT > 0 ? -7 : 0;
         var hipY = -56 + crouch * 0.6, shoulderY = -102 + bob + crouch, headY = -140 + bob + crouch;
-        var lean = hurtLean + (f.moving !== 0 ? 4 : 0) + (f.castT > 0 ? 5 : 0);
+        var kickExt = f.kickT > 0 ? Math.sin(Math.min(1, (0.34 - f.kickT) / 0.34) * Math.PI) : 0;
+        var lean = hurtLean + (f.moving !== 0 ? 4 : 0) + (f.castT > 0 ? 5 : 0) - kickExt * 7;
 
         // Legs
         var swing = f.moving !== 0 && f.onGround ? Math.sin(f.walkPhase) * 17 : 0;
@@ -1275,13 +1310,18 @@
           frontFoot = [19 + swing, 0]; frontKnee = [15 + swing * 0.5, -30];
           backFoot = [-21 - swing, 0]; backKnee = [-13 - swing * 0.5, -30];
         }
+        if (kickExt > 0) {
+          // Front leg snaps out into the kick
+          frontFoot = [19 + kickExt * 54, -kickExt * 40];
+          frontKnee = [15 + kickExt * 32, -30 - kickExt * 24];
+        }
         limb(-4, hipY, backKnee[0], backKnee[1], backFoot[0], backFoot[1] - 4, 15, c.pants);
         limb(5, hipY, frontKnee[0], frontKnee[1], frontFoot[0], frontFoot[1] - 4, 15, c.pants);
         // Shoes
         ctx.fillStyle = c.bright;
-        [frontFoot, backFoot].forEach(function (foot) {
+        [frontFoot, backFoot].forEach(function (foot, fi) {
           ctx.beginPath();
-          ctx.ellipse(foot[0] + 5, foot[1] - 4, 12, 5.5, 0, 0, 6.283);
+          ctx.ellipse(foot[0] + 5, foot[1] - 4, 12 + (fi === 0 ? kickExt * 5 : 0), 5.5, 0, 0, 6.283);
           ctx.fill();
         });
 
@@ -1860,9 +1900,9 @@
         $("keysP2").style.opacity = mode === "online" && localIdx === 0 ? "0.45" : "";
         $("controlsNote").textContent =
           mode === "online"
-            ? "Online: you control your own fighter with either key set (A/D/W/S/F/G or the arrow keys with , and .), or the touch pad under the arena. Your face photo is sent directly to your opponent's browser so they see your fighter's head."
+            ? "Online: you control your own fighter with either key set (A/D/W/S/F/G/H or the arrow keys with , . and /), or the touch pad under the arena. Your face photo is sent directly to your opponent's browser so they see your fighter's head."
             : mode === "cpu"
-              ? "You are Player 1 (A/D/W/S/F/G, or the touch pad). The CPU controls Player 2. Photos stay in this browser session."
+              ? "You are Player 1 (A/D/W/S/F/G/H, or the touch pad). The CPU controls Player 2. Photos stay in this browser session."
               : "Both players share one keyboard, or use the two touch pads under the arena. Photos stay in this browser session.";
 
         // Overlay (lobby / match end)
@@ -2144,6 +2184,7 @@
             var f = fighters[1];
             if (msg.act === "jump") tryJump(f);
             else if (msg.act === "punch") tryPunch(f);
+            else if (msg.act === "kick") tryKick(f);
             else if (msg.act === "skill") trySkill(f);
           } else if (msg.t === "pause-request") {
             togglePause();
@@ -2191,6 +2232,7 @@
               walkPhase: Math.round(f.walkPhase * 100) / 100,
               idlePhase: Math.round(f.idlePhase * 100) / 100,
               punchT: Math.round(f.punchT * 1000) / 1000,
+              kickT: Math.round(f.kickT * 1000) / 1000,
               castT: Math.round(f.castT * 1000) / 1000,
               hurtT: Math.round(f.hurtT * 1000) / 1000,
               flashT: Math.round(f.flashT * 1000) / 1000,
@@ -2222,7 +2264,7 @@
           f.hp = sf.hp; f.energy = sf.energy; f.wins = sf.wins;
           f.onGround = sf.onGround; f.blocking = sf.blocking; f.moving = sf.moving;
           f.walkPhase = sf.walkPhase; f.idlePhase = sf.idlePhase;
-          f.punchT = sf.punchT; f.castT = sf.castT; f.hurtT = sf.hurtT;
+          f.punchT = sf.punchT; f.kickT = sf.kickT || 0; f.castT = sf.castT; f.hurtT = sf.hurtT;
           f.flashT = sf.flashT; f.koT = sf.koT;
         });
         projectiles = (msg.projectiles || []).map(function (pr) {
