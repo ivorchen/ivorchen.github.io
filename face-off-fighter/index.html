@@ -109,6 +109,25 @@
       .energy.ready { box-shadow: 0 0 10px rgba(251,191,36,.55); border-color: var(--gold); }
       .energy.ult-ready { box-shadow: 0 0 14px rgba(163,230,53,.85); border-color: #a3e635; }
       .energy.ult-ready .fill { background: linear-gradient(90deg, #65a30d, #a3e635, #fde68a); animation: ultpulse .45s ease-in-out infinite alternate; }
+      /* Energy balls: a full bar banks one ball (up to 3); the ultimate
+         spends one. Sits beside the bar, toward the timer on both sides. */
+      .energy-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+      .energy-row .energy { flex: 1; margin-top: 0; }
+      .hud-side.right .energy-row { flex-direction: row-reverse; }
+      .balls { display: flex; gap: 5px; flex: none; }
+      .balls i {
+        width: 15px; height: 15px; border-radius: 50%; display: block;
+        border: 2px solid #3f6212;
+        background: radial-gradient(circle at 35% 30%, #232a4d, #0a0c1a);
+      }
+      .balls i.on {
+        border-color: #bef264;
+        background: radial-gradient(circle at 35% 30%, #ecfccb, #a3e635 48%, #4d7c0f);
+        box-shadow: 0 0 11px rgba(163,230,53,.95);
+      }
+      .balls i.pop { animation: ballpop .5s cubic-bezier(.2,1.8,.4,1); }
+      @keyframes ballpop { 0% { transform: scale(.3); } 55% { transform: scale(1.55); } 100% { transform: scale(1); } }
+      @media (prefers-reduced-motion: reduce) { .balls i.pop { animation: none; } }
       @keyframes ultpulse { from { filter: brightness(1); } to { filter: brightness(1.55); } }
       .timer {
         font-family: "Archivo Black", sans-serif; font-size: 34px; line-height: 1;
@@ -345,15 +364,15 @@
           <div class="hud-side">
             <div class="hud-name"><span class="chip p1">P1</span><span class="who" id="hudName1">Kai</span></div>
             <div class="bar" id="hpBar1"><div class="ghost" id="hpGhost1"></div><div class="fill p1" id="hpFill1"></div></div>
-            <div class="energy" id="enBar1"><div class="fill" id="enFill1"></div></div>
-            <div class="wins" id="wins1" aria-label="Player 1 rounds won"><i></i><i></i></div>
+            <div class="energy-row"><div class="energy" id="enBar1"><div class="fill" id="enFill1"></div></div><div class="balls" id="balls1" role="img" aria-label="Player 1 energy balls: 0 of 3"><i></i><i></i><i></i></div></div>
+            <div class="wins" id="wins1" title="Rounds won" aria-label="Player 1 rounds won"><i></i><i></i></div>
           </div>
           <div class="timer" id="timer">60<small>ROUND 1</small></div>
           <div class="hud-side right">
             <div class="hud-name"><span class="chip p2">P2</span><span class="who" id="hudName2">Rin</span></div>
             <div class="bar" id="hpBar2"><div class="ghost" id="hpGhost2"></div><div class="fill p2" id="hpFill2"></div></div>
-            <div class="energy" id="enBar2"><div class="fill" id="enFill2"></div></div>
-            <div class="wins" id="wins2" aria-label="Player 2 rounds won"><i></i><i></i></div>
+            <div class="energy-row"><div class="energy" id="enBar2"><div class="fill" id="enFill2"></div></div><div class="balls" id="balls2" role="img" aria-label="Player 2 energy balls: 0 of 3"><i></i><i></i><i></i></div></div>
+            <div class="wins" id="wins2" title="Rounds won" aria-label="Player 2 rounds won"><i></i><i></i></div>
           </div>
         </div>
 
@@ -374,7 +393,7 @@
           <span class="howto-title">How to play</span>
           <span><span class="who p1">P1</span> <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> block <kbd>F</kbd> punch <kbd>H</kbd> kick <kbd>G</kbd> skill <span class="ult"><kbd class="ult-key">J</kbd> Ultimate: Gas Blast</span></span>
           <span><span class="who p2">P2</span> <kbd>&#8592;</kbd><kbd>&#8594;</kbd> move <kbd>&#8593;</kbd> jump <kbd>&#8595;</kbd> block <kbd>,</kbd> punch <kbd>/</kbd> kick <kbd>.</kbd> skill <span class="ult"><kbd class="ult-key">'</kbd> Ultimate: Gas Blast</span></span>
-          <span class="ult-note">Ultimate needs a full energy bar (it lights up green) — dash in, grab their head to your butt, fart-blast them skyward for 20 HP. Jump or block the dash to dodge; on touch, tap ULT.</span>
+          <span class="ult-note">Energy: fighting fills the bar — a full bar banks <b>1 energy ball</b> (green orbs by the bar, up to 3, kept between rounds). Ultimate spends 1 ball: dash in, grab their head to your butt in slow-motion zoom, fart-blast them skyward for 20 HP. Jump or block the dash to dodge; on touch, tap ULT when it lights up green.</span>
         </div>
 
         <div class="stage-bar">
@@ -409,7 +428,7 @@
             <button type="button" data-act="punch" aria-label="Player 1 punch"><span class="glyph">&#9994;</span>PUNCH</button>
             <button type="button" data-act="kick" aria-label="Player 1 kick"><span class="glyph">&#129461;</span>KICK</button>
             <button type="button" data-act="skill" aria-label="Player 1 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
-            <button type="button" class="ult-btn" data-act="ult" aria-label="Player 1 ultimate Gas Blast, needs a full energy bar"><span class="glyph">&#9729;</span>ULT</button>
+            <button type="button" class="ult-btn" data-act="ult" aria-label="Player 1 ultimate Gas Blast, needs an energy ball"><span class="glyph">&#9729;</span>ULT</button>
           </div>
           <div class="touch-cluster p2" data-player="1" id="touchP2">
             <div class="tc-label" id="touchLabel2">PLAYER 2</div>
@@ -420,7 +439,7 @@
             <button type="button" data-act="punch" aria-label="Player 2 punch"><span class="glyph">&#9994;</span>PUNCH</button>
             <button type="button" data-act="kick" aria-label="Player 2 kick"><span class="glyph">&#129461;</span>KICK</button>
             <button type="button" data-act="skill" aria-label="Player 2 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
-            <button type="button" class="ult-btn" data-act="ult" aria-label="Player 2 ultimate Gas Blast, needs a full energy bar"><span class="glyph">&#9729;</span>ULT</button>
+            <button type="button" class="ult-btn" data-act="ult" aria-label="Player 2 ultimate Gas Blast, needs an energy ball"><span class="glyph">&#9729;</span>ULT</button>
           </div>
         </div>
       </section>
@@ -458,8 +477,8 @@
             <input class="visually-hidden" type="file" id="photo1" accept="image/*" />
             <button class="remove-btn" id="remove1" type="button" hidden>Remove</button>
           </div>
-          <p class="skill-line"><b>Azure Blast</b> — a fast energy bolt. Costs <span class="cost">30 energy</span>; blocking it still chips for <b>3 HP</b>.</p>
-          <p class="skill-line"><b>Ultimate: Gas Blast</b> — at a <span class="cost">full energy bar</span>, dash in, grab their head to your butt and blast them skyward for <b>20 HP</b>. Jumping or blocking dodges the grab — and the energy is spent either way.</p>
+          <p class="skill-line"><b>Azure Blast</b> — a fast energy bolt. Costs <span class="cost">30 energy</span> from the bar (it breaks an energy ball if the bar is short); blocking it still chips for <b>3 HP</b>.</p>
+          <p class="skill-line"><b>Ultimate: Gas Blast</b> — fill the energy bar to bank an <span class="cost">energy ball</span> (up to 3); spending 1 ball dashes in, grabs their head to your butt in slow-motion zoom and blasts them skyward for <b>20 HP</b>. Jumping or blocking dodges the grab — and the ball is spent either way.</p>
         </div>
 
         <div class="card" id="card2">
@@ -478,8 +497,8 @@
             <input class="visually-hidden" type="file" id="photo2" accept="image/*" />
             <button class="remove-btn" id="remove2" type="button" hidden>Remove</button>
           </div>
-          <p class="skill-line"><b>Ember Blast</b> — slower, bigger, hits harder. Costs <span class="cost">30 energy</span>; blocking it still chips for <b>4 HP</b>.</p>
-          <p class="skill-line"><b>Ultimate: Gas Blast</b> — at a <span class="cost">full energy bar</span>, dash in, grab their head to your butt and blast them skyward for <b>20 HP</b>. Jumping or blocking dodges the grab — and the energy is spent either way.</p>
+          <p class="skill-line"><b>Ember Blast</b> — slower, bigger, hits harder. Costs <span class="cost">30 energy</span> from the bar (it breaks an energy ball if the bar is short); blocking it still chips for <b>4 HP</b>.</p>
+          <p class="skill-line"><b>Ultimate: Gas Blast</b> — fill the energy bar to bank an <span class="cost">energy ball</span> (up to 3); spending 1 ball dashes in, grabs their head to your butt in slow-motion zoom and blasts them skyward for <b>20 HP</b>. Jumping or blocking dodges the grab — and the ball is spent either way.</p>
         </div>
 
         <div class="card">
@@ -506,7 +525,7 @@
               <div class="row" style="color:#bef264;font-weight:700"><kbd class="ult-key" style="border-color:#65a30d;color:#d9f99d;background:#1a2e05">'</kbd> Ultimate</div>
             </div>
           </div>
-          <p class="skill-line"><b style="color:#bef264">Ultimate: Gas Blast</b> — <b>P1: J</b>, <b>P2: '</b> (apostrophe), or tap <b>ULT</b> on touch. Needs a <span class="cost">full energy bar</span> (bar + ULT button light up green): dash in, grab their head to your butt, and fart-blast them into the air for <b>20 HP</b>. Jump or block during the dash to dodge the grab, or punch the dasher to interrupt — the full bar is spent either way.</p>
+          <p class="skill-line"><b style="color:#bef264">Ultimate: Gas Blast</b> — <b>P1: J</b>, <b>P2: '</b> (apostrophe), or tap <b>ULT</b> on touch. Fighting fills the energy bar; a full bar banks <span class="cost">1 energy ball</span> (green orbs beside the bar, up to 3, kept between rounds). The ultimate spends 1 ball — the ULT button lights up green when you have one: dash in, grab their head to your butt in slow-motion zoom, and fart-blast them into the air for <b>20 HP</b>. Jump or block during the dash to dodge the grab, or punch the dasher to interrupt — the ball is spent either way.</p>
           <p class="note" id="controlsNote">Online: you control your own fighter with either key set (A/D/W/S/F/G/H/J or the arrow keys with , . / and '), or the touch pad under the arena. The ULT button lights up green when your energy bar is full. Your face photo is sent directly to your opponent&rsquo;s browser so they see your fighter&rsquo;s head.</p>
         </div>
       </aside>
@@ -555,11 +574,11 @@
       }
       function fartSound() {
         if (!soundOn || !audioCtx) return;
-        var t = audioCtx.currentTime, dur = 0.62;
+        var t = audioCtx.currentTime, dur = 0.88;
         var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
         var filter = audioCtx.createBiquadFilter();
         osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(190, t);
+        osc.frequency.setValueAtTime(172, t);
         osc.frequency.exponentialRampToValueAtTime(52, t + dur);
         // Flutter the volume so it sputters like a cartoon trumpet.
         var lfo = audioCtx.createOscillator(), lfoGain = audioCtx.createGain();
@@ -586,7 +605,8 @@
         ko: function () { tone(520, 60, 0.8, "sawtooth", 0.1); noiseBurst(0.5, 0.14, 600); },
         ultDash: function () { noiseBurst(0.32, 0.09, 2600); tone(240, 880, 0.3, "sine", 0.06); },
         ultGrab: function () { tone(660, 1180, 0.14, "square", 0.055); },
-        ultPull: function () { tone(210, 520, 0.55, "sawtooth", 0.035); },
+        ultPull: function () { tone(150, 460, 1.5, "sawtooth", 0.032); },
+        ball: function () { tone(660, 990, 0.16, "sine", 0.08); tone(1320, 1320, 0.14, "sine", 0.04); },
         fart: fartSound,
         bounce: function () { tone(170, 540, 0.22, "sine", 0.1); },
         dodged: function () { tone(720, 300, 0.2, "sine", 0.06); },
@@ -602,12 +622,12 @@
 
       /* ---------------- Fighters ---------------- */
       var SKILL_COST = 30;
-      var ULT_COST = 100, ULT_DMG = 20;
+      var MAX_BALLS = 3, ULT_DMG = 20; // a full 100-energy bar banks 1 ball; ult spends 1 ball
       function makeFighter(idx, name, colors, skill) {
         return {
           idx: idx, name: name, colors: colors, skill: skill,
           x: 0, y: GROUND, vx: 0, vy: 0, facing: 1,
-          hp: 100, energy: 40, wins: 0,
+          hp: 100, energy: 40, balls: 0, wins: 0,
           onGround: true, blocking: false, moving: 0,
           walkPhase: Math.random() * 6, idlePhase: Math.random() * 6,
           punchT: 0, punchHitDone: false, punchCd: 0,
@@ -646,19 +666,28 @@
       var profileTimer = null, pingTimer = null, lastGuestMsgAt = 0;
       var round = 1, timeLeft = 60, stateT = 0, shake = 0, hitFreeze = 0;
       var ult = null; // { atk, phase: dash|grab|pull|fart|recover|miss, t, dir, ... }
+      /* Cinematic camera + slow motion for the ultimate. Both are derived
+         from the ult phase/t, which the host already syncs, so the guest
+         screen zooms and slows in step without extra netcode. */
+      var timeScale = 1;
+      var cam = { scale: 1, x: W / 2, y: H / 2 };
+      var reduceMotion = !!(window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       var roundWinner = null;
 
-      function resetPositions() {
+      function resetPositions(fresh) {
         fighters[0].x = 300; fighters[0].facing = 1;
         fighters[1].x = 660; fighters[1].facing = -1;
         fighters.forEach(function (f) {
-          f.y = GROUND; f.vx = 0; f.vy = 0; f.hp = 100; f.energy = 40;
+          f.y = GROUND; f.vx = 0; f.vy = 0; f.hp = 100;
+          if (fresh) { f.energy = 40; f.balls = 0; } // else banked balls carry over
           f.onGround = true; f.blocking = false; f.moving = 0;
           f.punchT = 0; f.kickT = 0; f.castT = 0; f.hurtT = 0; f.flashT = 0; f.koT = 0;
           f.punchCd = 0; f.kickCd = 0; f.skillCd = 0;
           f.spin = 0; f.spinV = 0; f.launched = false; f.bounced = false; f.aiBlockT = 0;
         });
-        ult = null;
+        ult = null; timeScale = 1;
+        cam.scale = 1; cam.x = W / 2; cam.y = H / 2;
         projectiles = []; floaters = [];
         timeLeft = 60;
         syncHud(true);
@@ -667,9 +696,9 @@
       /* ---------------- HUD ---------------- */
       var hud = [
         { name: $("hudName1"), fill: $("hpFill1"), ghost: $("hpGhost1"), bar: $("hpBar1"),
-          en: $("enFill1"), enBar: $("enBar1"), wins: $("wins1").children },
+          en: $("enFill1"), enBar: $("enBar1"), balls: $("balls1"), prevBalls: 0, wins: $("wins1").children },
         { name: $("hudName2"), fill: $("hpFill2"), ghost: $("hpGhost2"), bar: $("hpBar2"),
-          en: $("enFill2"), enBar: $("enBar2"), wins: $("wins2").children }
+          en: $("enFill2"), enBar: $("enBar2"), balls: $("balls2"), prevBalls: 0, wins: $("wins2").children }
       ];
       function syncHud(snap) {
         fighters.forEach(function (f, i) {
@@ -681,10 +710,23 @@
           else h.ghost.style.width = Math.max(0, f.hp) + "%";
           h.bar.classList.toggle("low", f.hp > 0 && f.hp <= 25);
           h.en.style.width = Math.min(100, f.energy) + "%";
-          h.enBar.classList.toggle("ready", f.energy >= SKILL_COST);
-          h.enBar.classList.toggle("ult-ready", f.energy >= ULT_COST);
+          h.enBar.classList.toggle("ready", totalEnergy(f) >= SKILL_COST);
+          h.enBar.classList.toggle("ult-ready", f.balls >= 1);
           var ultBtn = document.querySelector('.touch-cluster[data-player="' + i + '"] [data-act="ult"]');
-          if (ultBtn) ultBtn.classList.toggle("ult-ready", f.energy >= ULT_COST);
+          if (ultBtn) ultBtn.classList.toggle("ult-ready", f.balls >= 1);
+          if (f.balls !== h.prevBalls) {
+            var gained = f.balls > h.prevBalls;
+            h.prevBalls = f.balls;
+            for (var b = 0; b < h.balls.children.length; b++) {
+              h.balls.children[b].className = b < f.balls ? "on" : "";
+            }
+            if (gained && f.balls >= 1) {
+              var orb = h.balls.children[f.balls - 1];
+              orb.classList.remove("pop"); void orb.offsetWidth; orb.classList.add("pop");
+            }
+            h.balls.setAttribute("aria-label",
+              "Player " + (i + 1) + " energy balls: " + f.balls + " of " + MAX_BALLS);
+          }
           for (var w = 0; w < h.wins.length; w++) {
             h.wins[w].className = w < f.wins ? ("on " + (i === 0 ? "p1" : "p2")) : "";
           }
@@ -736,22 +778,24 @@
       function tryPunch(f) {
         if (!canAct(f) || f.punchCd > 0 || f.castT > 0 || f.kickT > 0 || f.blocking) return;
         f.punchT = 0.22; f.punchHitDone = false; f.punchCd = 0.4;
+        gainEnergy(f, 3);
         sfx.punchSwing();
       }
       function tryKick(f) {
         // Foot hit: longer reach and more damage than a punch, slower recovery.
         if (!canAct(f) || f.kickCd > 0 || f.castT > 0 || f.punchT > 0 || f.blocking) return;
         f.kickT = 0.34; f.kickHitDone = false; f.kickCd = 0.65;
+        gainEnergy(f, 4);
         sfx.kickSwing();
       }
       function trySkill(f) {
-        if (!canAct(f) || f.skillCd > 0 || f.kickT > 0 || f.blocking || f.energy < SKILL_COST) {
-          if (state === "fight" && f.energy < SKILL_COST && f.skillCd <= 0) {
+        if (!canAct(f) || f.skillCd > 0 || f.kickT > 0 || f.blocking || totalEnergy(f) < SKILL_COST) {
+          if (state === "fight" && totalEnergy(f) < SKILL_COST && f.skillCd <= 0) {
             addFloater(f.x, f.y - 205, "NEED ENERGY", "#fbbf24", 15);
           }
           return;
         }
-        f.energy -= SKILL_COST;
+        spendEnergy(f, SKILL_COST);
         f.castT = 0.3; f.skillCd = 0.85;
         var opp = fighters[1 - f.idx];
         f.facing = opp.x >= f.x ? 1 : -1;
@@ -766,20 +810,49 @@
         sfx.cast();
         syncHud(false);
       }
-      /* Ultimate: Gas Blast. Costs the full energy bar, spent hit or miss.
+      /* Energy: the bar fills from fighting (passive + landing/taking
+         hits + whiffed strikes). Every full 100 banks ONE energy ball
+         (max 3) and the bar keeps the overflow, so energy truly
+         accumulates instead of capping out. Skill spends 30 from the
+         bar, breaking a ball only if the bar is short; the ultimate
+         spends exactly 1 ball and leaves the bar untouched. */
+      function totalEnergy(f) { return f.balls * 100 + f.energy; }
+      function gainEnergy(f, amount) {
+        if (amount <= 0 || f.hp <= 0) return;
+        f.energy += amount;
+        while (f.energy >= 100 && f.balls < MAX_BALLS) {
+          f.energy -= 100;
+          f.balls++;
+          addFloater(f.x, f.y - 234, "+1 ENERGY BALL", "#a3e635", 19);
+          burst(f.x, f.y - 118, "#a3e635", 16, 230);
+          sfx.ball();
+        }
+        if (f.balls >= MAX_BALLS && f.energy > 100) f.energy = 100;
+      }
+      function spendEnergy(f, amount) {
+        var fromBar = Math.min(f.energy, amount);
+        f.energy -= fromBar; amount -= fromBar;
+        while (amount > 0 && f.balls > 0) {
+          f.balls--; f.energy += 100;
+          var take = Math.min(f.energy, amount);
+          f.energy -= take; amount -= take;
+        }
+      }
+
+      /* Ultimate: Gas Blast. Costs one banked energy ball, spent hit or miss.
          Dash in -> grab the head -> pull it to the butt -> fart blast that
          launches the opponent skyward. Jump or block during the dash to
          dodge the grab; punching the dasher interrupts it. */
       function tryUlt(f) {
         if (state !== "fight" || paused || ult || f.hp <= 0 || f.hurtT > 0) return;
-        if (f.energy < ULT_COST) {
-          addFloater(f.x, f.y - 205, "ULT NEEDS FULL ENERGY", "#a3e635", 15);
+        if (f.balls < 1) {
+          addFloater(f.x, f.y - 205, "ULT NEEDS AN ENERGY BALL", "#a3e635", 15);
           return;
         }
         if (!f.onGround || f.blocking || f.castT > 0 || f.kickT > 0 || f.punchT > 0) return;
         var opp = fighters[1 - f.idx];
         if (opp.hp <= 0) return;
-        f.energy -= ULT_COST;
+        f.balls--; // one banked ball; the bar keeps filling meanwhile
         var dir = opp.x >= f.x ? 1 : -1;
         f.facing = dir; f.moving = dir; f.blocking = false;
         ult = { atk: f.idx, phase: "dash", t: 0, dir: dir, gasT: 0 };
@@ -815,8 +888,8 @@
         var dealt = blocked ? (kind === "skill" ? Math.max(1, Math.round(dmg * 0.28)) : 1) : dmg;
         defender.hp = Math.max(0, defender.hp - dealt);
         defender.flashT = 0.14;
-        defender.energy = Math.min(100, defender.energy + 6);
-        attacker.energy = Math.min(100, attacker.energy + (kind === "skill" ? 4 : kind === "kick" ? 7 : 9));
+        gainEnergy(defender, 6);
+        gainEnergy(attacker, kind === "skill" ? 4 : kind === "kick" ? 7 : 9);
         var dir = defender.x >= attacker.x ? 1 : -1;
         defender.vx = dir * (blocked ? knock * 0.35 : knock);
         if (!blocked) {
@@ -876,10 +949,10 @@
         round = 1;
         $("overlay").hidden = true;
         if (mode === "online") setRoomStatus("Fight on — good luck!", "ok");
-        startRound();
+        startRound(true);
       }
-      function startRound() {
-        resetPositions();
+      function startRound(fresh) {
+        resetPositions(!!fresh);
         $("overlay").hidden = true;
         state = "countdown"; stateT = 1.35; paused = false; syncPauseBtn();
         announce("ROUND " + round, fighters[0].name + "  vs  " + fighters[1].name);
@@ -911,7 +984,7 @@
       function resetToReady() {
         state = "ready"; paused = false; round = 1;
         fighters.forEach(function (f) { f.wins = 0; });
-        resetPositions();
+        resetPositions(true);
         clearAnnounce(); syncPauseBtn();
         refreshLobbyUI();
         syncHud(true);
@@ -1082,8 +1155,8 @@
         }
         if (f.aiThink <= 0) {
           f.aiThink = 0.14 + Math.random() * 0.14;
-          if (f.energy >= ULT_COST && opp.onGround && !opp.blocking && Math.random() < 0.8) tryUlt(f);
-          else if (adist > 300 && f.energy >= SKILL_COST && (f.energy < 65 || Math.random() < 0.15) && Math.random() < 0.6) trySkill(f);
+          if (f.balls >= 1 && opp.onGround && !opp.blocking && Math.random() < 0.8) tryUlt(f);
+          else if (adist > 300 && totalEnergy(f) >= SKILL_COST && (f.balls < 1 && f.energy < 65 || Math.random() < 0.15) && Math.random() < 0.6) trySkill(f);
           else if (adist < 92 && Math.random() < 0.75) { if (Math.random() < 0.35) tryKick(f); else tryPunch(f); }
           else if (adist < 132 && Math.random() < 0.45) tryKick(f);
           else if (adist < 130 && Math.random() < 0.18) tryJump(f);
@@ -1165,7 +1238,7 @@
           burst(clampedX, f.y - 100, "#fde68a", 10, 200);
         }
         f.x = clampedX;
-        if (fighting) f.energy = Math.min(100, f.energy + 6.5 * dt);
+        if (fighting) gainEnergy(f, 7.5 * dt);
 
         // Punch hit window
         if (f.punchT > 0.08 && f.punchT < 0.2 && !f.punchHitDone && state === "fight") {
@@ -1276,6 +1349,7 @@
             ult.atkFromX = atk.x;
             ult.atkToX = Math.max(178, Math.min(W - 178, atk.x));
             ult.vicToX = Math.max(40, Math.min(W - 40, ult.atkToX - dir * 148));
+            ult.leakT = 0.1;
             addFloater(vic.x, vic.y - 218, "UH OH...", "#fde68a", 19);
             sfx.ultPull();
           }
@@ -1290,6 +1364,13 @@
           vic.x = lerp(ult.vicFromX, ult.vicToX, e);
           vic.y = GROUND - Math.sin(e * Math.PI) * 44;
           vic.facing = dir; atk.facing = dir;
+          // Ominous little leaks while the head closes in (slow-mo makes
+          // each wisp hang in the air). gasBurst syncs to the guest.
+          ult.leakT -= dt;
+          if (ult.leakT <= 0) {
+            ult.leakT = 0.17;
+            gasBurst(atk.x - dir * 30, atk.y - 58, -dir, 3);
+          }
           if (ult.t >= 0.78) {
             // The blast: head at the butt, opponent launched skyward.
             ult.phase = "fart"; ult.t = 0; ult.gasT = 0;
@@ -1297,7 +1378,7 @@
             vic.x = atk.x - dir * 88; vic.y = GROUND - 26; vic.facing = dir;
             vic.hp = Math.max(0, vic.hp - ULT_DMG);
             vic.flashT = 0.18; vic.hurtT = 1.15;
-            vic.energy = Math.min(100, vic.energy + 10);
+            gainEnergy(vic, 10); // consolation energy toward their next ball
             vic.vx = -dir * 540; vic.vy = -1260; vic.onGround = false;
             vic.launched = true; vic.bounced = false;
             vic.spin = 0; vic.spinV = -dir * 11;
@@ -1305,7 +1386,7 @@
             gasBurst(atk.x - dir * 30, atk.y - 58, -dir, 54);
             burst(vic.x, vic.y - 80, "#fde68a", 18, 300);
             addFloater(vic.x, vic.y - 210, "GAS BLAST -" + ULT_DMG, "#a3e635", 26);
-            shake = 16; hitFreeze = 0.055;
+            shake = 9; hitFreeze = 0.09; // shake is amplified by the zoom
             sfx.fart();
             syncHud(false);
             if (vic.hp <= 0) endRound(atk, true);
@@ -1329,14 +1410,62 @@
         if (ult.t >= 0.45) { ult = null; atk.moving = 0; }
       }
 
-      function update(dt) {
+      /* Slow motion for the head-to-butt moment: time crawls through the
+         pull, nearly stops at the blast, then ramps back to full speed
+         as the victim launches. Host simulates with the scaled dt; the
+         guest mirrors host positions, so both see the same slow-mo. */
+      function ultTimeScale() {
+        if (!ult || reduceMotion) return 1;
+        if (ult.phase === "grab") return 0.72;
+        if (ult.phase === "pull") return 0.58 - 0.26 * Math.min(1, ult.t / 0.78);
+        if (ult.phase === "fart") {
+          var q = Math.min(1, ult.t / 0.42);
+          return 0.22 + 0.78 * q * q;
+        }
+        if (ult.phase === "recover") return 0.9;
+        return 1;
+      }
+      /* Camera: smooth push-in from the dash, tight on the butt through
+         the pull + blast, easing back out as the victim flies. Focus is
+         clamped so the zoomed view never leaves the arena. */
+      function updateCamera(realDt) {
+        var targetScale = 1, tx = W / 2, ty = H / 2;
+        if (ult && !reduceMotion) {
+          var atk = fighters[ult.atk], vic = fighters[1 - ult.atk], dir = ult.dir;
+          if (ult.phase === "dash") {
+            targetScale = 1.12; tx = (atk.x + vic.x) / 2; ty = GROUND - 112;
+          } else if (ult.phase === "grab") {
+            targetScale = 1.45; tx = (atk.x + vic.x) / 2; ty = GROUND - 104;
+          } else if (ult.phase === "pull") {
+            var p = Math.min(1, ult.t / 0.78), e = p * p * (3 - 2 * p);
+            targetScale = 1.45 + 0.55 * e; tx = atk.x - dir * 34; ty = GROUND - 82;
+          } else if (ult.phase === "fart") {
+            targetScale = 2.0; tx = atk.x - dir * 34; ty = GROUND - 82;
+          } else if (ult.phase === "recover") {
+            targetScale = 1.3; tx = (atk.x + vic.x) / 2;
+            ty = (atk.y + vic.y) / 2 - 96;
+          }
+        }
+        var ks = Math.min(1, realDt * (targetScale > cam.scale ? 2.6 : 1.9));
+        cam.scale += (targetScale - cam.scale) * ks;
+        if (Math.abs(targetScale - cam.scale) < 0.002) cam.scale = targetScale;
+        var kf = Math.min(1, realDt * 5);
+        cam.x += (tx - cam.x) * kf;
+        cam.y += (ty - cam.y) * kf;
+        var halfW = W / (2 * cam.scale), halfH = H / (2 * cam.scale);
+        cam.x = Math.max(halfW, Math.min(W - halfW, cam.x));
+        cam.y = Math.max(halfH, Math.min(H - halfH, cam.y));
+      }
+
+      function update(dt, realDt) {
         updateAmbient(dt);
         if (mode === "online" && netRole === "guest") {
           // Mirror the host: ease fighters toward the latest snapshot.
+          // Easing uses real time so slow-mo doesn't make the guest lag.
           fighters.forEach(function (f, i) {
             var t = guestTargets[i];
             if (!t) return;
-            var k = Math.min(1, dt * 20);
+            var k = Math.min(1, (realDt || dt) * 20);
             f.x += (t.x - f.x) * k;
             f.y += (t.y - f.y) * k;
           });
@@ -1620,7 +1749,7 @@
           ctx.rotate(0.38 * Math.min(1, ultT / 0.5));
         } else if (ultRole === "vic" && ultPhase === "pull") {
           var pullP = Math.min(1, ultT / 0.78);
-          var wiggle = pullP > 0.7 ? Math.sin(ultT * 42) * 0.035 : 0;
+          var wiggle = pullP > 0.5 ? Math.sin(ultT * 42) * 0.065 : 0;
           ctx.rotate(0.38 + (1.12 - 0.38) * pullP + wiggle);
         }
 
@@ -1726,7 +1855,7 @@
 
         // Presented butt during the pull / blast (cartoon cheeks, wiggling)
         if (ultRole === "atk" && (ultPhase === "pull" || ultPhase === "fart")) {
-          var buttWiggle = Math.sin(ultT * 38) * 2.2;
+          var buttWiggle = Math.sin(ultT * 38) * 3.6;
           ctx.fillStyle = c.pants;
           ctx.strokeStyle = "rgba(10,12,26,0.6)"; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.ellipse(-21, hipY - 3 + buttWiggle, 14, 12, 0, 0, 6.283); ctx.fill(); ctx.stroke();
@@ -1967,9 +2096,17 @@
       }
 
       function render(t) {
+        ctx.fillStyle = "#070914";
+        ctx.fillRect(0, 0, W, H);
         ctx.save();
+        if (cam.scale > 1.001) {
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(cam.scale, cam.scale);
+          ctx.translate(-cam.x, -cam.y);
+        }
         if (shake > 0.2) {
-          ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake * 0.7);
+          var sh = shake / cam.scale;
+          ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh * 0.7);
         }
         drawBackground(t);
         // Rising embers
@@ -2005,15 +2142,50 @@
           ctx.fillText(fl.text, fl.x, fl.y);
           ctx.restore();
         });
+        ctx.restore();
+
+        // Cinematic dressing in screen space, tied to how far the camera
+        // has pushed in: vignette + letterbox bars, and radial speed
+        // lines bursting from the butt at the moment of the blast.
+        var zoomAmt = Math.min(1, Math.max(0, (cam.scale - 1) / 0.9));
+        if (zoomAmt > 0.02) {
+          var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.85);
+          vg.addColorStop(0, "rgba(0,0,0,0)");
+          vg.addColorStop(1, "rgba(2,3,10," + (0.45 * zoomAmt).toFixed(3) + ")");
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, W, H);
+          var barH = 46 * zoomAmt;
+          ctx.fillStyle = "rgba(4,5,12,0.94)";
+          ctx.fillRect(0, 0, W, barH);
+          ctx.fillRect(0, H - barH, W, barH);
+          if (ult && ult.phase === "fart") {
+            var atk = fighters[ult.atk];
+            var bx = W / 2 + (atk.x - ult.dir * 34 - cam.x) * cam.scale;
+            var by = H / 2 + (GROUND - 82 - cam.y) * cam.scale;
+            var fade = 1 - Math.min(1, ult.t / 0.42);
+            ctx.save();
+            ctx.strokeStyle = "rgba(190,242,100," + (0.55 * fade).toFixed(3) + ")";
+            ctx.lineCap = "round";
+            for (var li = 0; li < 16; li++) {
+              var ang = li / 16 * 6.283 + ult.t * 2.4;
+              var r0 = 90 + (li % 3) * 26, r1 = r0 + 130 * fade + 40;
+              ctx.lineWidth = 2.5 + (li % 3);
+              ctx.beginPath();
+              ctx.moveTo(bx + Math.cos(ang) * r0, by + Math.sin(ang) * r0 * 0.72);
+              ctx.lineTo(bx + Math.cos(ang) * r1, by + Math.sin(ang) * r1 * 0.72);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
         if (paused) {
           ctx.fillStyle = "rgba(7,9,20,0.55)";
-          ctx.fillRect(-20, -20, W + 40, H + 40);
+          ctx.fillRect(0, 0, W, H);
           ctx.fillStyle = "#fff";
           ctx.font = "42px 'Archivo Black', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("PAUSED", W / 2, H / 2);
         }
-        ctx.restore();
       }
 
       /* ---------------- Main loop ---------------- */
@@ -2023,8 +2195,13 @@
         if (!lastTs) lastTs = ts;
         var dt = Math.min(0.033, (ts - lastTs) / 1000);
         lastTs = ts;
-        if (hitFreeze > 0) { hitFreeze -= dt; render(ts / 1000); return; }
-        update(dt);
+        if (hitFreeze > 0) { hitFreeze -= dt; updateCamera(dt); render(ts / 1000); return; }
+        var tsTarget = ultTimeScale();
+        timeScale += (tsTarget - timeScale) *
+          Math.min(1, dt * (tsTarget < timeScale ? 16 : 7));
+        if (Math.abs(tsTarget - timeScale) < 0.01) timeScale = tsTarget;
+        update(dt * timeScale, dt);
+        updateCamera(dt);
         if (netRole === "host" && opponentConnected && ts - lastSnapshotAt > 33) {
           lastSnapshotAt = ts;
           sendSnapshot(false);
@@ -2321,10 +2498,10 @@
         $("keysP2").style.opacity = mode === "online" && localIdx === 0 ? "0.45" : "";
         $("controlsNote").textContent =
           mode === "online"
-            ? "Online: you control your own fighter with either key set (A/D/W/S/F/G/H/J or the arrow keys with , . / and '), or the touch pad under the arena. ULT lights up green at a full energy bar. Your face photo is sent directly to your opponent's browser so they see your fighter's head."
+            ? "Online: you control your own fighter with either key set (A/D/W/S/F/G/H/J or the arrow keys with , . / and '), or the touch pad under the arena. ULT lights up green when you have banked an energy ball. Your face photo is sent directly to your opponent's browser so they see your fighter's head."
             : mode === "cpu"
-              ? "You are Player 1 (A/D/W/S/F/G/H/J, or the touch pad). The CPU controls Player 2 and will Gas Blast you at a full bar — jump or block the dash to dodge. Photos stay in this browser session."
-              : "Both players share one keyboard (P1 ultimate: J, P2 ultimate: '), or use the two touch pads under the arena. ULT needs a full energy bar. Photos stay in this browser session.";
+              ? "You are Player 1 (A/D/W/S/F/G/H/J, or the touch pad). The CPU controls Player 2 and will Gas Blast you once it banks an energy ball — jump or block the dash to dodge. Photos stay in this browser session."
+              : "Both players share one keyboard (P1 ultimate: J, P2 ultimate: '), or use the two touch pads under the arena. Fill the bar to bank an energy ball; ULT spends one. Photos stay in this browser session.";
 
         // Overlay (lobby / match end)
         var ov = $("overlay"), btn = $("overlayBtn"), text = $("overlayText");
@@ -2650,7 +2827,8 @@
           fighters: fighters.map(function (f) {
             return {
               x: Math.round(f.x), y: Math.round(f.y), vx: Math.round(f.vx), vy: Math.round(f.vy),
-              facing: f.facing, hp: Math.round(f.hp), energy: Math.round(f.energy), wins: f.wins,
+              facing: f.facing, hp: Math.round(f.hp), energy: Math.round(f.energy),
+              balls: f.balls, wins: f.wins,
               onGround: f.onGround, blocking: f.blocking, moving: f.moving,
               walkPhase: Math.round(f.walkPhase * 100) / 100,
               idlePhase: Math.round(f.idlePhase * 100) / 100,
@@ -2686,7 +2864,7 @@
             f.x = sf.x; f.y = sf.y;
           }
           f.vx = sf.vx; f.vy = sf.vy; f.facing = sf.facing;
-          f.hp = sf.hp; f.energy = sf.energy; f.wins = sf.wins;
+          f.hp = sf.hp; f.energy = sf.energy; f.balls = sf.balls || 0; f.wins = sf.wins;
           f.onGround = sf.onGround; f.blocking = sf.blocking; f.moving = sf.moving;
           f.walkPhase = sf.walkPhase; f.idlePhase = sf.idlePhase;
           f.punchT = sf.punchT; f.kickT = sf.kickT || 0; f.castT = sf.castT; f.hurtT = sf.hurtT;
@@ -2715,7 +2893,7 @@
       }
 
       /* ---------------- Init: host a room, or join via link ---------------- */
-      resetPositions();
+      resetPositions(true);
       syncHud(true);
       var initialRoom = null;
       try {
