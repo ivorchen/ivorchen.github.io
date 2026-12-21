@@ -453,8 +453,8 @@
           <h2>Online Room</h2>
           <div class="room-status"><span class="room-dot" id="roomDot"></span><span id="roomStatus">Creating your room&hellip;</span></div>
           <div class="room-link-row">
-            <input class="room-link" id="roomLink" readonly value="" aria-label="Room link to share with your opponent" />
-            <button class="copy-btn" id="copyLinkBtn" type="button">Copy link</button>
+            <input class="room-link" id="roomCodeField" readonly value="" aria-label="Room code to share with your opponent" />
+            <button class="copy-btn" id="copyCodeBtn" type="button">Copy code</button>
           </div>
           <div class="room-meta">
             <span class="room-code">ROOM <b id="roomCodeLabel">&mdash;</b></span>
@@ -462,7 +462,11 @@
             <button class="btn-ghost" id="newRoomBtn" type="button">New room</button>
             <button class="btn-ghost" id="leaveRoomBtn" type="button">Leave</button>
           </div>
-          <p class="room-hint" id="roomHint">Share the room link with your opponent. When they open it, they join this room as Player 2 and the fight can start.</p>
+          <p class="room-hint" id="roomHint">Share the room code with your opponent. They open the game, type the code into Join below, and enter as Player 2.</p>
+          <div class="room-link-row">
+            <input class="room-link" id="joinCode" placeholder="Got a room code instead? Type it here" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code to join" />
+            <button class="copy-btn" id="joinCodeBtn" type="button">Join</button>
+          </div>
         </div>
 
         <div class="card" id="card1">
@@ -669,6 +673,8 @@
       var opponentConnected = false, roomError = false, guestDisconnected = false, roomFull = false;
       var remoteHeld = { left: false, right: false, block: false };
       var netEvents = [], lastSnapshotAt = 0, joinTimer = null, hostRetries = 0;
+      var joinAttempts = 0, retryTimer = null;
+      var MAX_JOIN_ATTEMPTS = 6;
       var guestTargets = [null, null], lastSeenAnnounceSeq = 0;
       var photoData = [null, null]; // downsized data URLs, sent to opponent
       var profileTimer = null, pingTimer = null, lastGuestMsgAt = 0;
@@ -2407,6 +2413,7 @@
       function setMode(next) {
         if (next === mode) { refreshLobbyUI(); return; }
         if (next === "online") {
+          hostRetries = 0;
           createRoom(genRoomCode());
           resetToReady();
         } else {
@@ -2421,13 +2428,13 @@
       $("modeCpu").addEventListener("click", function () { ensureAudio(); setMode("cpu"); });
 
       // Room card buttons
-      $("copyLinkBtn").addEventListener("click", function () {
+      $("copyCodeBtn").addEventListener("click", function () {
         ensureAudio();
-        var btn = this, input = $("roomLink");
+        var btn = this, input = $("roomCodeField");
         function done() {
           btn.textContent = "Copied!";
-          setTimeout(function () { btn.textContent = "Copy link"; }, 1700);
-          $("liveRegion").textContent = "Room link copied. Send it to your opponent.";
+          setTimeout(function () { btn.textContent = "Copy code"; }, 1700);
+          $("liveRegion").textContent = "Room code copied. Send it to your opponent — they type it into Join, or open the game link with ?room= plus the code.";
         }
         function fallback() {
           input.focus(); input.select();
@@ -2435,7 +2442,7 @@
           try {
             if (document.execCommand("copy")) { done(); return; }
           } catch (e) {}
-          $("liveRegion").textContent = "Copy the room link from the text field.";
+          $("liveRegion").textContent = "Copy the room code from the text field.";
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(input.value).then(done, fallback);
@@ -2444,13 +2451,36 @@
       $("newRoomBtn").addEventListener("click", function () {
         ensureAudio();
         if (netRole === "guest") moveIdentityToHost();
+        hostRetries = 0;
         createRoom(genRoomCode());
         resetToReady();
       });
       $("leaveRoomBtn").addEventListener("click", function () { ensureAudio(); setMode("2p"); });
       $("rejoinBtn").addEventListener("click", function () {
         ensureAudio();
+        joinAttempts = 0;
         if (roomCode) joinRoom(roomCode);
+      });
+      function joinByCode() {
+        ensureAudio();
+        var code = $("joinCode").value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+        if (!/^[A-Z0-9-]{4,24}$/.test(code)) {
+          setRoomStatus("Type the room code from your opponent's screen (8 characters), then tap Join.", "err");
+          return;
+        }
+        if (netRole === "host" && code === roomCode) {
+          setRoomStatus("That's your own room code — send it to your opponent, or type their code to join theirs.", "err");
+          return;
+        }
+        if (netRole === "host") moveIdentityToGuest();
+        joinAttempts = 0;
+        joinRoom(code);
+        resetToReady();
+      }
+      $("joinCodeBtn").addEventListener("click", joinByCode);
+      $("joinCode").addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") joinByCode();
+        ev.stopPropagation();
       });
 
       // Names
@@ -2587,18 +2617,63 @@
         return code;
       }
       function peerIdFor(code) { return "muse-faceoff-v1-" + code.toLowerCase(); }
-      function roomLink() {
-        var u = new URL(window.location.href);
-        if (roomCode) u.searchParams.set("room", roomCode);
-        return u.toString();
+      /* ICE servers: STUN alone cannot cross symmetric NAT / carrier-grade
+         NAT (most phones, many home routers), so without a TURN relay the
+         second player simply never connects. PeerJS's bundled TURN is
+         unreliable, so list several relays (incl. port-443 TCP/TLS, which
+         survives restrictive networks) alongside it. */
+      var PEER_OPTIONS = {
+        debug: 0,
+        pingInterval: 5000,
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun.cloudflare.com:3478" },
+            { urls: "turn:0.peerjs.com:3478", username: "peerjs", credential: "peerjsp" },
+            { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+            { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+            { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
+            { urls: "turns:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
+          ],
+          iceCandidatePoolSize: 4
+        }
+      };
+      /* If the PeerJS CDN script was blocked (ad-blocker, network filter),
+         load it from a fallback CDN instead of dead-ending online play. */
+      var peerLibWaiters = null;
+      function ensurePeerLib(done) {
+        if (typeof Peer !== "undefined") { done(true); return; }
+        if (peerLibWaiters) { peerLibWaiters.push(done); return; }
+        peerLibWaiters = [done];
+        function finish(ok) {
+          var waiters = peerLibWaiters;
+          peerLibWaiters = null;
+          waiters.forEach(function (cb) { cb(ok); });
+        }
+        var urls = [
+          "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+          "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js",
+          "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"
+        ];
+        (function tryNext(i) {
+          if (typeof Peer !== "undefined") { finish(true); return; }
+          if (i >= urls.length) { finish(false); return; }
+          var s = document.createElement("script");
+          s.src = urls[i];
+          s.onload = function () { tryNext(i + 1); };
+          s.onerror = function () { tryNext(i + 1); };
+          document.head.appendChild(s);
+        })(0);
       }
       function setRoomUrl(code) {
+        // Keep ?room=CODE in the address bar so a refreshed host/guest
+        // lands back in the same room. Relative URL only — the room code
+        // itself is what's shared (Copy code), never the page address.
         try {
-          var u = new URL(window.location.href);
-          if (code) u.searchParams.set("room", code);
-          else u.searchParams.delete("room");
-          window.history.replaceState(null, "", u.toString());
-        } catch (e) { /* sandboxed frame may refuse; link field still works */ }
+          window.history.replaceState(null, "",
+            code ? "?room=" + encodeURIComponent(code) : window.location.pathname);
+        } catch (e) { /* sandboxed frame may refuse; code field still works */ }
       }
       function setRoomStatus(text, kind) {
         $("roomStatus").textContent = text;
@@ -2619,14 +2694,14 @@
         $("mode2p").setAttribute("aria-pressed", mode === "2p" ? "true" : "false");
         $("modeCpu").setAttribute("aria-pressed", mode === "cpu" ? "true" : "false");
         $("roomCard").style.display = mode === "online" ? "" : "none";
-        $("roomLink").value = roomCode ? roomLink() : "";
+        $("roomCodeField").value = roomCode || "";
         $("roomCodeLabel").textContent = roomCode || "—";
-        $("copyLinkBtn").disabled = !roomCode;
+        $("copyCodeBtn").disabled = !roomCode;
         $("newRoomBtn").textContent = netRole === "guest" ? "Create my own room" : "New room";
         $("rejoinBtn").hidden = !(netRole === "guest" && guestDisconnected);
         $("roomHint").textContent = netRole === "guest"
-          ? "You joined through a room link, so you are Player 2. Set your name and face photo — the host sees them too — then wait for the host to start."
-          : "Share the room link with your opponent. When they open it, they join this room as Player 2 and the fight can start. You are Player 1.";
+          ? "You joined this room, so you are Player 2. Set your name and face photo — the host sees them too — then wait for the host to start."
+          : "Share the room code with your opponent. They open the game, type the code into Join below, and enter as Player 2. You are Player 1.";
         $("resetBtn").disabled = mode === "online" && netRole === "guest";
 
         // Fighter card tags + locks (online: only your own card is editable)
@@ -2693,7 +2768,7 @@
             btn.textContent = "Room unavailable";
             btn.disabled = true;
           } else {
-            text.textContent = "Your room is ready. Copy the room link and send it to your opponent — when they open it, they join as Player 2. Meanwhile, put your face on your fighter.";
+            text.textContent = "Your room is ready. Copy the room code and send it to your opponent — they open the game, type the code into Join, and enter as Player 2. Keep this tab open. Meanwhile, put your face on your fighter.";
             btn.textContent = "Waiting for opponent…";
             btn.disabled = true;
           }
@@ -2723,6 +2798,7 @@
 
       function teardownPeer() {
         if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
         if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
         if (conn) { try { conn.close(); } catch (e) {} conn = null; }
         if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
@@ -2749,6 +2825,19 @@
         clearPhoto(2);
         syncHud(false);
       }
+      // Host joining someone else's room by code: identity moves to Player 2.
+      function moveIdentityToGuest() {
+        fighters[1].name = fighters[0].name;
+        $("name2").value = fighters[0].name;
+        $("avatarLetter2").textContent = fighters[0].name.charAt(0).toUpperCase();
+        photoData[1] = photoData[0];
+        if (photoData[1]) applyPhotoData(2, photoData[1]); else clearPhoto(2);
+        fighters[0].name = "Kai";
+        $("name1").value = "Kai";
+        $("avatarLetter1").textContent = "K";
+        clearPhoto(1);
+        syncHud(false);
+      }
 
       function createRoom(code) {
         teardownPeer();
@@ -2759,86 +2848,139 @@
         setRoomStatus("Creating your room…", "wait");
         refreshLobbyUI();
         if (typeof Peer === "undefined") {
-          roomError = true;
-          setRoomStatus("Online play couldn't load (the connection library was blocked). Local 2P and Vs CPU still work.", "err");
-          refreshLobbyUI();
+          var wantCode = roomCode;
+          setRoomStatus("Loading the connection library…", "wait");
+          ensurePeerLib(function (ok) {
+            if (netRole !== "host" || roomCode !== wantCode) return;
+            if (ok) { createRoom(wantCode); return; }
+            roomError = true;
+            setRoomStatus("Online play couldn't load (the connection library was blocked). Local 2P and Vs CPU still work.", "err");
+            refreshLobbyUI();
+          });
           return;
         }
-        peer = new Peer(peerIdFor(roomCode), { debug: 0 });
+        peer = new Peer(peerIdFor(roomCode), PEER_OPTIONS);
+        var myPeer = peer;
         peer.on("open", function () {
+          if (peer !== myPeer) return;
           hostRetries = 0;
           if (!opponentConnected) {
-            setRoomStatus("Room ready — copy the link and send it to your opponent. Waiting for Player 2 to join…", "wait");
+            setRoomStatus("Room ready — copy the code and send it to your opponent. Waiting for Player 2 to join…", "wait");
           }
           refreshLobbyUI();
         });
         peer.on("connection", handleHostConnection);
         peer.on("disconnected", function () {
-          if (peer && !peer.destroyed && !opponentConnected) {
+          if (peer !== myPeer) return;
+          if (!myPeer.destroyed && !opponentConnected) {
             setRoomStatus("Connection to the room service dropped — reconnecting…", "err");
-            try { peer.reconnect(); } catch (e) {}
+            try { myPeer.reconnect(); } catch (e) {}
           }
         });
-        peer.on("error", handlePeerError);
+        peer.on("error", function (err) { if (peer === myPeer) handlePeerError(err); });
       }
 
       function joinRoom(code) {
         teardownPeer();
         mode = "online"; netRole = "guest"; localIdx = 1;
         roomCode = code;
+        joinAttempts++;
         guestDisconnected = false; roomError = false; roomFull = false;
         setRoomUrl(roomCode);
-        setRoomStatus("Joining room " + roomCode + " as Player 2…", "wait");
+        setRoomStatus(joinAttempts > 1
+          ? "Retrying — joining room " + roomCode + " as Player 2 (attempt " + joinAttempts + " of " + MAX_JOIN_ATTEMPTS + ")…"
+          : "Joining room " + roomCode + " as Player 2…", "wait");
         refreshLobbyUI();
         if (typeof Peer === "undefined") {
-          roomError = true;
-          setRoomStatus("Online play couldn't load (the connection library was blocked). Create your own room once it loads, or play locally.", "err");
-          refreshLobbyUI();
+          var wantCode = roomCode;
+          setRoomStatus("Loading the connection library…", "wait");
+          ensurePeerLib(function (ok) {
+            if (netRole !== "guest" || roomCode !== wantCode) return;
+            if (ok) { joinAttempts--; joinRoom(wantCode); return; }
+            roomError = true; guestDisconnected = true;
+            setRoomStatus("Online play couldn't load (the connection library was blocked). Create your own room once it loads, or play locally.", "err");
+            refreshLobbyUI();
+          });
           return;
         }
-        peer = new Peer({ debug: 0 });
+        peer = new Peer(PEER_OPTIONS);
+        var myPeer = peer, wantRoom = roomCode;
         peer.on("open", function () {
-          conn = peer.connect(peerIdFor(roomCode), { reliable: true });
+          if (peer !== myPeer) return;
+          conn = myPeer.connect(peerIdFor(wantRoom), { reliable: true });
           setupGuestConnection(conn);
           joinTimer = setTimeout(function () {
-            if (!opponentConnected && !roomError) {
-              guestDisconnected = true;
-              setRoomStatus("Still can't reach the host — make sure they still have the room open, then tap Rejoin.", "err");
-              refreshLobbyUI();
-            }
-          }, 14000);
+            if (peer !== myPeer || opponentConnected || roomError) return;
+            // ICE never completed (NAT/relay hiccup): start over with a
+            // fresh peer instead of leaving Player 2 stuck on "Joining…".
+            if (joinAttempts < MAX_JOIN_ATTEMPTS) { joinRoom(wantRoom); return; }
+            guestDisconnected = true;
+            setRoomStatus("Still can't reach the host — make sure they still have the room open, then tap Rejoin.", "err");
+            refreshLobbyUI();
+          }, 12000);
         });
         peer.on("disconnected", function () {
-          if (peer && !peer.destroyed && !opponentConnected) {
-            try { peer.reconnect(); } catch (e) {}
+          if (peer !== myPeer) return;
+          if (!myPeer.destroyed && !opponentConnected) {
+            try { myPeer.reconnect(); } catch (e) {}
           }
         });
-        peer.on("error", handlePeerError);
+        peer.on("error", function (err) { if (peer === myPeer) handlePeerError(err); });
+      }
+      // Schedule another guest attempt; returns false when attempts are spent.
+      function scheduleJoinRetry(reason) {
+        if (netRole !== "guest" || opponentConnected || roomFull) return false;
+        if (joinAttempts >= MAX_JOIN_ATTEMPTS) return false;
+        var code = roomCode;
+        setRoomStatus(reason + " Retrying automatically — keep the host's tab open…", "wait");
+        refreshLobbyUI();
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(function () {
+          retryTimer = null;
+          if (netRole === "guest" && roomCode === code && !opponentConnected) joinRoom(code);
+        }, 1800);
+        return true;
       }
 
       function handlePeerError(err) {
         var type = err && err.type;
-        if (netRole === "host" && type === "unavailable-id" && hostRetries < 3) {
-          hostRetries++;
-          createRoom(genRoomCode());
+        if (opponentConnected) return; // live match: data channel errors surface via close
+        if (netRole === "host") {
+          /* "unavailable-id" usually means our previous registration hasn't
+             expired yet (refresh / quick re-create), and network errors are
+             often transient. Retry with the SAME code so a link already
+             shared with Player 2 stays valid. */
+          if (hostRetries < 5) {
+            hostRetries++;
+            var code = roomCode;
+            setRoomStatus("Room service hiccup — re-registering your room (same link)…", "wait");
+            refreshLobbyUI();
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = setTimeout(function () {
+              retryTimer = null;
+              if (netRole === "host" && roomCode === code && !opponentConnected) createRoom(code);
+            }, 2000);
+            return;
+          }
+          roomError = true;
+          setRoomStatus("The room couldn't be created. Tap New room to try again, or play Local 2P / Vs CPU.", "err");
+          refreshLobbyUI();
           return;
         }
-        if (opponentConnected) return; // live match: data channel errors surface via close
-        if (netRole === "guest" && type === "peer-unavailable") {
-          roomError = true; guestDisconnected = false;
+        if (netRole === "guest") {
+          /* "peer-unavailable" also fires when the host is still registering
+             or briefly reconnecting — retry before declaring the room gone. */
+          var reason = type === "peer-unavailable"
+            ? "The host isn't answering yet — they may still be opening the room."
+            : "The room service hiccuped.";
+          if (scheduleJoinRetry(reason)) return;
           if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
-          setRoomStatus("That room wasn't found — the host may have left. Create your own room and share its link.", "err");
-        } else if (type === "network" || type === "server-error" || type === "socket-error" || type === "socket-closed") {
-          roomError = true;
-          if (netRole === "guest") guestDisconnected = true;
-          setRoomStatus("The room service is unreachable right now. Check your connection, then tap " +
-            (netRole === "guest" ? "Rejoin" : "New room") + " to retry.", "err");
-        } else {
-          roomError = true;
-          setRoomStatus("Something went wrong with the room connection. Tap " +
-            (netRole === "guest" ? "Create my own room" : "New room") + " to try again.", "err");
+          roomError = true; guestDisconnected = true;
+          setRoomStatus(type === "peer-unavailable"
+            ? "That room wasn't found — the host may have left, or the code is wrong. Check the code, tap Rejoin, or create your own room."
+            : "Couldn't join the room. Check your connection, then tap Rejoin to try again.", "err");
+          refreshLobbyUI();
         }
-        refreshLobbyUI();
       }
 
       function handleHostConnection(c) {
@@ -2872,7 +3014,7 @@
         conn = null; opponentConnected = false;
         remoteHeld = { left: false, right: false, block: false };
         if (state === "fight" || state === "countdown") { paused = true; syncPauseBtn(); }
-        setRoomStatus("Player 2 disconnected. The fight is paused — the same room link works if they rejoin.", "err");
+        setRoomStatus("Player 2 disconnected. The fight is paused — the same room code works if they rejoin.", "err");
         refreshLobbyUI();
       }
       // Abrupt drops (closed laptop, lost network) may never fire "close";
@@ -2900,8 +3042,11 @@
         c.on("data", handleMessage);
         c.on("close", function () {
           if (conn !== c) return;
+          var wasConnected = opponentConnected;
           conn = null; opponentConnected = false;
           if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+          if (!wasConnected && !roomError &&
+              scheduleJoinRetry("The connection to the host dropped while joining.")) return;
           if (!roomError) {
             guestDisconnected = true;
             if (state === "fight" || state === "countdown") announce("HOST LEFT", "Connection lost");
