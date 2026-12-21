@@ -1,0 +1,2269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Two-Player Fighter Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #0b0d18;
+        --panel: #151930;
+        --panel-2: #1b2040;
+        --line: #2a3054;
+        --text: #f2f3ff;
+        --muted: #9aa3c7;
+        --p1: #22d3ee;
+        --p1-dark: #0e7490;
+        --p2: #ff7847;
+        --p2-dark: #c2410c;
+        --gold: #fbbf24;
+        --radius: 16px;
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background:
+          radial-gradient(1100px 500px at 15% -10%, rgba(34,211,238,.14), transparent 60%),
+          radial-gradient(1100px 500px at 90% -10%, rgba(255,120,71,.13), transparent 60%),
+          var(--bg);
+        color: var(--text);
+        font-family: "Chakra Petch", system-ui, sans-serif;
+        min-height: 100vh;
+        padding: 18px 16px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      button, input { font: inherit; }
+      button { min-height: 40px; cursor: pointer; }
+      button:focus-visible, input:focus-visible, label.upload-btn:focus-visible {
+        outline: 2px solid var(--gold); outline-offset: 2px;
+      }
+      .wrap {
+        max-width: 1260px; margin: 0 auto;
+        display: grid; grid-template-columns: minmax(0, 1fr) 322px; gap: 18px;
+        align-items: start;
+      }
+      @media (max-width: 940px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+
+      /* ---------- Stage ---------- */
+      .stage-card {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: 20px; overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0,0,0,.45);
+      }
+      .hud {
+        display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+        gap: 14px; align-items: start; padding: 14px 16px 10px;
+        background: linear-gradient(180deg, #1a1f3d, #141830);
+      }
+      .hud-side { min-width: 0; }
+      .hud-side.right { text-align: right; }
+      .hud-name {
+        display: flex; align-items: center; gap: 8px;
+        font-weight: 700; letter-spacing: .06em; font-size: 15px;
+        text-transform: uppercase; white-space: nowrap; overflow: hidden;
+      }
+      .hud-side.right .hud-name { flex-direction: row-reverse; }
+      .hud-name .who { overflow: hidden; text-overflow: ellipsis; }
+      .chip {
+        flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+        padding: 2px 7px; border-radius: 999px; color: #0b0d18;
+      }
+      .chip.p1 { background: var(--p1); }
+      .chip.p2 { background: var(--p2); }
+      .wins { display: flex; gap: 5px; margin-top: 5px; }
+      .hud-side.right .wins { flex-direction: row-reverse; }
+      .wins i {
+        width: 11px; height: 11px; border-radius: 50%;
+        border: 2px solid var(--line); display: block;
+      }
+      .wins i.on.p1 { background: var(--p1); border-color: var(--p1); box-shadow: 0 0 8px var(--p1); }
+      .wins i.on.p2 { background: var(--p2); border-color: var(--p2); box-shadow: 0 0 8px var(--p2); }
+      .bar {
+        position: relative; height: 20px; margin-top: 7px;
+        background: #0a0c1a; border: 1px solid var(--line); border-radius: 5px;
+        overflow: hidden; transform: skewX(-14deg);
+      }
+      .hud-side.right .bar { transform: skewX(14deg); }
+      .bar .ghost, .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; }
+      .hud-side.right .bar .ghost, .hud-side.right .bar .fill { left: auto; right: 0; }
+      .bar .ghost { background: rgba(255,255,255,.75); transition: width .9s ease .35s; }
+      .bar .fill { transition: width .12s ease; }
+      .bar .fill.p1 { background: linear-gradient(90deg, var(--p1-dark), var(--p1)); }
+      .bar .fill.p2 { background: linear-gradient(270deg, var(--p2-dark), var(--p2)); }
+      .bar.low .fill { animation: lowhp .5s ease-in-out infinite alternate; }
+      @keyframes lowhp { from { filter: brightness(1); } to { filter: brightness(1.7); } }
+      .energy {
+        position: relative; height: 8px; margin-top: 5px;
+        background: #0a0c1a; border: 1px solid var(--line); border-radius: 4px;
+        overflow: hidden; transform: skewX(-14deg);
+      }
+      .hud-side.right .energy { transform: skewX(14deg); }
+      .energy .fill { position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
+        background: linear-gradient(90deg, #b45309, var(--gold)); transition: width .15s ease; }
+      .hud-side.right .energy .fill { left: auto; right: 0; }
+      .energy.ready { box-shadow: 0 0 10px rgba(251,191,36,.55); border-color: var(--gold); }
+      .timer {
+        font-family: "Archivo Black", sans-serif; font-size: 34px; line-height: 1;
+        padding: 8px 14px 6px; background: #0a0c1a; border: 1px solid var(--line);
+        border-radius: 10px; min-width: 84px; text-align: center;
+      }
+      .timer small { display: block; font-family: "Chakra Petch", sans-serif;
+        font-size: 10px; font-weight: 700; letter-spacing: .22em; color: var(--muted); margin-top: 3px; }
+      .timer.urgent { color: #f87171; border-color: #7f1d1d; }
+
+      .arena { position: relative; background: #0a0c1a; }
+      canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; touch-action: none; }
+      .announce {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; pointer-events: none;
+        text-align: center; padding: 16px;
+      }
+      .announce .big {
+        font-family: "Archivo Black", sans-serif;
+        font-size: clamp(38px, 9vw, 92px); line-height: .95; letter-spacing: .01em;
+        color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 42px rgba(251,191,36,.45);
+        opacity: 0; transform: scale(.7);
+      }
+      .announce .sub {
+        margin-top: 8px; font-weight: 700; letter-spacing: .28em; font-size: clamp(11px, 2vw, 15px);
+        color: var(--gold); text-transform: uppercase; opacity: 0;
+      }
+      .announce.show .big { animation: pop .45s cubic-bezier(.2,1.6,.4,1) forwards; }
+      .announce.show .sub { animation: fadein .4s ease .12s forwards; }
+      @keyframes pop { to { opacity: 1; transform: scale(1); } }
+      @keyframes fadein { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .announce.show .big, .announce.show .sub { animation: none; opacity: 1; transform: none; }
+        .bar.low .fill { animation: none; }
+      }
+      .overlay {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 14px; text-align: center;
+        background: rgba(7,9,20,.55); backdrop-filter: blur(2px); padding: 20px;
+      }
+      .overlay[hidden] { display: none; }
+      .overlay h1 {
+        margin: 0; font-family: "Archivo Black", sans-serif; font-weight: 400;
+        font-size: clamp(30px, 6.5vw, 58px); line-height: 1.02; letter-spacing: .01em;
+      }
+      .overlay h1 .a { color: var(--p1); } .overlay h1 .b { color: var(--p2); }
+      .overlay p { margin: 0; color: #d6daF5; max-width: 460px; font-size: 15px; line-height: 1.5; }
+      .btn-primary {
+        border: none; border-radius: 12px; padding: 13px 30px;
+        font-family: "Archivo Black", sans-serif; font-size: 17px; letter-spacing: .04em;
+        color: #1a1205; background: linear-gradient(180deg, #fcd34d, #f59e0b);
+        box-shadow: 0 8px 24px rgba(245,158,11,.35);
+      }
+      .btn-primary:hover { filter: brightness(1.07); }
+      .btn-primary:active { transform: translateY(1px); }
+
+      .stage-bar {
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+        padding: 12px 16px; background: #12162c; border-top: 1px solid var(--line);
+      }
+      .segmented { display: flex; background: #0a0c1a; border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+      .segmented button {
+        border: none; background: transparent; color: var(--muted);
+        padding: 7px 14px; border-radius: 8px; font-weight: 700; font-size: 13.5px; min-height: 36px;
+      }
+      .segmented button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+      .btn-ghost {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: var(--panel-2); color: var(--text);
+        border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px;
+        font-weight: 600; font-size: 13.5px;
+      }
+      .btn-ghost:hover { border-color: #3d4570; }
+      .btn-ghost svg { width: 16px; height: 16px; flex: none; }
+      .stage-bar .spacer { flex: 1; }
+      .round-label { color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .08em; }
+
+      /* Touch controls */
+      .touch { display: none; }
+      @media (pointer: coarse), (max-width: 640px) {
+        .touch {
+          display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px;
+          padding: 12px 14px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          background: #10142a; border-top: 1px solid var(--line);
+        }
+      }
+      .touch-cluster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; min-width: 0; }
+      .touch-cluster .tc-label {
+        grid-column: 1 / -1; font-size: 11px; font-weight: 700;
+        letter-spacing: .2em; color: var(--muted);
+      }
+      .touch-cluster.p1 .tc-label { color: var(--p1); }
+      .touch-cluster.p2 .tc-label { color: var(--p2); text-align: right; }
+      .touch button {
+        min-height: 50px; min-width: 0; padding: 5px 2px; overflow: hidden;
+        border-radius: 12px; border: 1px solid var(--line);
+        background: var(--panel-2); color: var(--text);
+        font-weight: 700; font-size: 11px; letter-spacing: .02em; white-space: nowrap;
+        touch-action: none; user-select: none; -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .touch button .glyph { display: block; font-size: 19px; line-height: 1.1; }
+      .touch button.held { background: #2b3260; border-color: var(--gold); }
+      .touch-cluster.p1 button:active { border-color: var(--p1); }
+      .touch-cluster.p2 button:active { border-color: var(--p2); }
+
+      /* ---------- Sidebar ---------- */
+      aside { display: flex; flex-direction: column; gap: 16px; }
+      .card {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 16px;
+      }
+      .card h2 { margin: 0 0 12px; font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+      .fighter-head { display: flex; align-items: center; gap: 13px; }
+      .avatar {
+        position: relative; flex: none; width: 68px; height: 68px; border-radius: 50%;
+        overflow: hidden; display: grid; place-items: center;
+        font-family: "Archivo Black", sans-serif; font-size: 26px; color: #0b0d18;
+      }
+      .avatar.p1 { background: linear-gradient(145deg, #67e8f9, var(--p1-dark)); box-shadow: 0 0 0 3px var(--p1); }
+      .avatar.p2 { background: linear-gradient(145deg, #fdba74, var(--p2-dark)); box-shadow: 0 0 0 3px var(--p2); }
+      .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .fighter-head .meta { min-width: 0; flex: 1; }
+      .fighter-head .tag { font-size: 11px; font-weight: 700; letter-spacing: .2em; }
+      .tag.p1 { color: var(--p1); } .tag.p2 { color: var(--p2); }
+      .name-input {
+        width: 100%; margin-top: 3px; background: #0a0c1a; color: var(--text);
+        border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+        font-weight: 700; letter-spacing: .05em; text-transform: uppercase; min-height: 38px;
+      }
+      .upload-row { display: flex; gap: 8px; margin-top: 13px; }
+      .upload-btn {
+        flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 44px; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+        border: 1.5px dashed #3d4570; background: #12162c;
+        font-weight: 700; font-size: 13.5px; text-align: center;
+      }
+      .upload-btn:hover { border-color: var(--gold); color: #fff; }
+      .upload-btn svg { width: 17px; height: 17px; flex: none; }
+      .remove-btn {
+        background: transparent; border: 1px solid var(--line); color: var(--muted);
+        border-radius: 10px; padding: 8px 12px; font-weight: 600; font-size: 13px;
+      }
+      .remove-btn:hover { color: #f87171; border-color: #7f1d1d; }
+      .remove-btn[hidden] { display: none; }
+      .skill-line { margin: 12px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+      .skill-line b { color: var(--text); }
+      .skill-line .cost { color: var(--gold); font-weight: 700; }
+      .visually-hidden {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+      }
+      .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 13.5px; }
+      .keys .col-head { font-weight: 700; letter-spacing: .14em; font-size: 11.5px; margin-bottom: 2px; }
+      .keys .row { display: flex; align-items: center; gap: 7px; color: var(--muted); padding: 2.5px 0; }
+      kbd {
+        font-family: inherit; font-size: 11.5px; font-weight: 700; color: var(--text);
+        background: #0a0c1a; border: 1px solid var(--line); border-bottom-width: 3px;
+        border-radius: 6px; padding: 2px 7px; min-width: 26px; text-align: center; display: inline-block;
+      }
+      .note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+      .sr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      button:disabled { opacity: .45; cursor: not-allowed; }
+      button[hidden] { display: none !important; }
+      .btn-primary:disabled { filter: grayscale(.4); box-shadow: none; }
+      .upload-btn.disabled { opacity: .45; pointer-events: none; }
+      .name-input[readonly] { opacity: .65; }
+      /* Online room card */
+      .room-card { border-color: #3d4570; background: linear-gradient(180deg, #1a1f3d, var(--panel)); }
+      .room-status { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; line-height: 1.45; font-weight: 600; }
+      .room-dot { flex: none; width: 11px; height: 11px; border-radius: 50%; margin-top: 4px; background: var(--gold); box-shadow: 0 0 9px rgba(251,191,36,.7); }
+      .room-dot.ok { background: #34d399; box-shadow: 0 0 9px rgba(52,211,153,.8); }
+      .room-dot.err { background: #f87171; box-shadow: 0 0 9px rgba(248,113,113,.8); }
+      .room-link-row { display: flex; gap: 8px; margin-top: 12px; }
+      .room-link {
+        flex: 1; min-width: 0; background: #0a0c1a; color: var(--text);
+        border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
+        font-size: 12.5px; min-height: 42px;
+      }
+      .copy-btn {
+        flex: none; border: none; border-radius: 10px; padding: 9px 16px;
+        font-weight: 700; font-size: 13.5px; color: #1a1205;
+        background: linear-gradient(180deg, #fcd34d, #f59e0b);
+      }
+      .copy-btn:hover { filter: brightness(1.07); }
+      .room-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 11px; }
+      .room-code { font-size: 12.5px; color: var(--muted); font-weight: 600; letter-spacing: .06em; margin-right: auto; }
+      .room-code b { color: var(--gold); letter-spacing: .14em; }
+      .room-meta .btn-ghost { padding: 7px 12px; font-size: 12.5px; min-height: 36px; }
+      .room-hint { margin: 11px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+      .touch.single { grid-template-columns: minmax(0, 1fr); }
+      .touch.single .touch-cluster { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      @media (max-width: 640px) {
+        .segmented button { padding: 7px 10px; font-size: 12.5px; }
+        .touch.single .touch-cluster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="stage-card" aria-label="Fighter arena">
+        <div class="hud">
+          <div class="hud-side">
+            <div class="hud-name"><span class="chip p1">P1</span><span class="who" id="hudName1">Kai</span></div>
+            <div class="bar" id="hpBar1"><div class="ghost" id="hpGhost1"></div><div class="fill p1" id="hpFill1"></div></div>
+            <div class="energy" id="enBar1"><div class="fill" id="enFill1"></div></div>
+            <div class="wins" id="wins1" aria-label="Player 1 rounds won"><i></i><i></i></div>
+          </div>
+          <div class="timer" id="timer">60<small>ROUND 1</small></div>
+          <div class="hud-side right">
+            <div class="hud-name"><span class="chip p2">P2</span><span class="who" id="hudName2">Rin</span></div>
+            <div class="bar" id="hpBar2"><div class="ghost" id="hpGhost2"></div><div class="fill p2" id="hpFill2"></div></div>
+            <div class="energy" id="enBar2"><div class="fill" id="enFill2"></div></div>
+            <div class="wins" id="wins2" aria-label="Player 2 rounds won"><i></i><i></i></div>
+          </div>
+        </div>
+
+        <div class="arena">
+          <canvas id="game" width="960" height="540" aria-label="Two fighters facing off in a sunset arena"></canvas>
+          <div class="announce" id="announce" aria-hidden="true">
+            <div class="big" id="announceBig"></div>
+            <div class="sub" id="announceSub"></div>
+          </div>
+          <div class="overlay" id="overlay">
+            <h1><span class="a">FACE</span>-<span class="b">OFF</span></h1>
+            <p id="overlayText">Creating your online room&hellip;</p>
+            <button class="btn-primary" id="overlayBtn" type="button" disabled>Creating room&hellip;</button>
+          </div>
+        </div>
+
+        <div class="stage-bar">
+          <div class="segmented" role="group" aria-label="Game mode">
+            <button type="button" id="modeOnline" aria-pressed="true">Online Room</button>
+            <button type="button" id="mode2p" aria-pressed="false">Local 2P</button>
+            <button type="button" id="modeCpu" aria-pressed="false">Vs CPU</button>
+          </div>
+          <span class="round-label" id="roundLabel">BEST OF 3</span>
+          <span class="spacer"></span>
+          <button class="btn-ghost" id="pauseBtn" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+            <span>Pause</span>
+          </button>
+          <button class="btn-ghost" id="soundBtn" type="button" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+            <span>Sound on</span>
+          </button>
+          <button class="btn-ghost" id="resetBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            <span>Reset</span>
+          </button>
+        </div>
+
+        <div class="touch" id="touchControls">
+          <div class="touch-cluster p1" data-player="0" id="touchP1">
+            <div class="tc-label" id="touchLabel1">PLAYER 1</div>
+            <button type="button" data-act="left" aria-label="Player 1 move left"><span class="glyph">&#8592;</span>LEFT</button>
+            <button type="button" data-act="right" aria-label="Player 1 move right"><span class="glyph">&#8594;</span>RIGHT</button>
+            <button type="button" data-act="jump" aria-label="Player 1 jump"><span class="glyph">&#8593;</span>JUMP</button>
+            <button type="button" data-act="block" aria-label="Player 1 block"><span class="glyph">&#9635;</span>BLOCK</button>
+            <button type="button" data-act="punch" aria-label="Player 1 punch"><span class="glyph">&#9994;</span>PUNCH</button>
+            <button type="button" data-act="skill" aria-label="Player 1 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
+          </div>
+          <div class="touch-cluster p2" data-player="1" id="touchP2">
+            <div class="tc-label" id="touchLabel2">PLAYER 2</div>
+            <button type="button" data-act="left" aria-label="Player 2 move left"><span class="glyph">&#8592;</span>LEFT</button>
+            <button type="button" data-act="right" aria-label="Player 2 move right"><span class="glyph">&#8594;</span>RIGHT</button>
+            <button type="button" data-act="jump" aria-label="Player 2 jump"><span class="glyph">&#8593;</span>JUMP</button>
+            <button type="button" data-act="block" aria-label="Player 2 block"><span class="glyph">&#9635;</span>BLOCK</button>
+            <button type="button" data-act="punch" aria-label="Player 2 punch"><span class="glyph">&#9994;</span>PUNCH</button>
+            <button type="button" data-act="skill" aria-label="Player 2 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card room-card" id="roomCard">
+          <h2>Online Room</h2>
+          <div class="room-status"><span class="room-dot" id="roomDot"></span><span id="roomStatus">Creating your room&hellip;</span></div>
+          <div class="room-link-row">
+            <input class="room-link" id="roomLink" readonly value="" aria-label="Room link to share with your opponent" />
+            <button class="copy-btn" id="copyLinkBtn" type="button">Copy link</button>
+          </div>
+          <div class="room-meta">
+            <span class="room-code">ROOM <b id="roomCodeLabel">&mdash;</b></span>
+            <button class="btn-ghost" id="rejoinBtn" type="button" hidden>Rejoin</button>
+            <button class="btn-ghost" id="newRoomBtn" type="button">New room</button>
+            <button class="btn-ghost" id="leaveRoomBtn" type="button">Leave</button>
+          </div>
+          <p class="room-hint" id="roomHint">Share the room link with your opponent. When they open it, they join this room as Player 2 and the fight can start.</p>
+        </div>
+
+        <div class="card" id="card1">
+          <div class="fighter-head">
+            <div class="avatar p1" id="avatar1"><span id="avatarLetter1">K</span><img id="avatarImg1" alt="" hidden /></div>
+            <div class="meta">
+              <div class="tag p1" id="tag1">PLAYER 1</div>
+              <input class="name-input" id="name1" value="Kai" maxlength="12" aria-label="Player 1 name" autocomplete="off" />
+            </div>
+          </div>
+          <div class="upload-row">
+            <label class="upload-btn" for="photo1" tabindex="0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+              <span id="uploadLabel1">Upload face photo</span>
+            </label>
+            <input class="visually-hidden" type="file" id="photo1" accept="image/*" />
+            <button class="remove-btn" id="remove1" type="button" hidden>Remove</button>
+          </div>
+          <p class="skill-line"><b>Azure Blast</b> — a fast energy bolt. Costs <span class="cost">30 energy</span>; the gold bar refills as you fight.</p>
+        </div>
+
+        <div class="card" id="card2">
+          <div class="fighter-head">
+            <div class="avatar p2" id="avatar2"><span id="avatarLetter2">R</span><img id="avatarImg2" alt="" hidden /></div>
+            <div class="meta">
+              <div class="tag p2" id="tag2">PLAYER 2</div>
+              <input class="name-input" id="name2" value="Rin" maxlength="12" aria-label="Player 2 name" autocomplete="off" />
+            </div>
+          </div>
+          <div class="upload-row">
+            <label class="upload-btn" for="photo2" tabindex="0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+              <span id="uploadLabel2">Upload face photo</span>
+            </label>
+            <input class="visually-hidden" type="file" id="photo2" accept="image/*" />
+            <button class="remove-btn" id="remove2" type="button" hidden>Remove</button>
+          </div>
+          <p class="skill-line"><b>Ember Blast</b> — slower, bigger, hits harder. Costs <span class="cost">30 energy</span>.</p>
+        </div>
+
+        <div class="card">
+          <h2>Controls</h2>
+          <div class="keys">
+            <div id="keysP1">
+              <div class="col-head" style="color:var(--p1)">PLAYER 1</div>
+              <div class="row"><kbd>A</kbd><kbd>D</kbd> Move</div>
+              <div class="row"><kbd>W</kbd> Jump</div>
+              <div class="row"><kbd>S</kbd> Block</div>
+              <div class="row"><kbd>F</kbd> Punch</div>
+              <div class="row"><kbd>G</kbd> Skill</div>
+            </div>
+            <div id="keysP2">
+              <div class="col-head" style="color:var(--p2)">PLAYER 2</div>
+              <div class="row"><kbd>&#8592;</kbd><kbd>&#8594;</kbd> Move</div>
+              <div class="row"><kbd>&#8593;</kbd> Jump</div>
+              <div class="row"><kbd>&#8595;</kbd> Block</div>
+              <div class="row"><kbd>,</kbd> Punch</div>
+              <div class="row"><kbd>.</kbd> Skill</div>
+            </div>
+          </div>
+          <p class="note" id="controlsNote">Online: you control your own fighter with either key set (A/D/W/S/F/G or the arrow keys with , and .), or the touch pad under the arena. Your face photo is sent directly to your opponent&rsquo;s browser so they see your fighter&rsquo;s head.</p>
+        </div>
+      </aside>
+    </main>
+    <div class="sr-live" id="liveRegion" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      var W = 960, H = 540, GROUND = 472;
+      var canvas = document.getElementById("game");
+      var ctx = canvas.getContext("2d");
+      var $ = function (id) { return document.getElementById(id); };
+
+      /* ---------------- Audio (synthesized, no assets) ---------------- */
+      var audioCtx = null, soundOn = true;
+      function ensureAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function tone(freqA, freqB, dur, type, vol) {
+        if (!soundOn || !audioCtx) return;
+        var t = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = type || "square";
+        osc.frequency.setValueAtTime(freqA, t);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqB), t + dur);
+        gain.gain.setValueAtTime(vol || 0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      }
+      function noiseBurst(dur, vol, filterFreq) {
+        if (!soundOn || !audioCtx) return;
+        var t = audioCtx.currentTime;
+        var len = Math.floor(audioCtx.sampleRate * dur);
+        var buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        var data = buffer.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        var src = audioCtx.createBufferSource(); src.buffer = buffer;
+        var filter = audioCtx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = filterFreq || 900;
+        var gain = audioCtx.createGain(); gain.gain.value = vol || 0.12;
+        src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+        src.start(t);
+      }
+      var sfxRaw = {
+        jump: function () { tone(300, 620, 0.16, "sine", 0.05); },
+        punchSwing: function () { noiseBurst(0.09, 0.05, 2400); },
+        punchHit: function () { noiseBurst(0.14, 0.16, 700); tone(150, 60, 0.14, "sine", 0.14); },
+        block: function () { tone(220, 180, 0.09, "square", 0.05); },
+        cast: function () { tone(880, 240, 0.28, "sawtooth", 0.06); noiseBurst(0.22, 0.05, 3200); },
+        blastHit: function () { noiseBurst(0.3, 0.2, 1100); tone(320, 45, 0.32, "sine", 0.18); },
+        ko: function () { tone(520, 60, 0.8, "sawtooth", 0.1); noiseBurst(0.5, 0.14, 600); },
+        bell: function () { tone(1180, 1180, 0.35, "sine", 0.07); tone(1770, 1770, 0.25, "sine", 0.04); }
+      };
+      var sfx = {};
+      Object.keys(sfxRaw).forEach(function (name) {
+        sfx[name] = function () {
+          sfxRaw[name]();
+          if (netRole === "host" && opponentConnected) queueNetEvent({ k: "sfx", name: name });
+        };
+      });
+
+      /* ---------------- Fighters ---------------- */
+      var SKILL_COST = 30;
+      function makeFighter(idx, name, colors, skill) {
+        return {
+          idx: idx, name: name, colors: colors, skill: skill,
+          x: 0, y: GROUND, vx: 0, vy: 0, facing: 1,
+          hp: 100, energy: 40, wins: 0,
+          onGround: true, blocking: false, moving: 0,
+          walkPhase: Math.random() * 6, idlePhase: Math.random() * 6,
+          punchT: 0, punchHitDone: false, punchCd: 0,
+          castT: 0, skillCd: 0, hurtT: 0, flashT: 0, koT: 0,
+          img: null, aiThink: 0, aiMove: 0
+        };
+      }
+      var fighters = [
+        makeFighter(0, "Kai",
+          { main: "#0891b2", bright: "#22d3ee", dark: "#164e63", pants: "#1e293b", skin: "#f2c49b", hair: "#1f2937" },
+          { name: "Azure Blast", speed: 700, dmg: 11, radius: 15 }),
+        makeFighter(1, "Rin",
+          { main: "#ea580c", bright: "#ff7847", dark: "#7c2d12", pants: "#292524", skin: "#c68642", hair: "#111827" },
+          { name: "Ember Blast", speed: 560, dmg: 14, radius: 20 })
+      ];
+
+      var projectiles = [], particles = [], floaters = [], embers = [];
+      for (var e = 0; e < 42; e++) {
+        embers.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.2,
+          s: 8 + Math.random() * 22, drift: Math.random() * 6.28 });
+      }
+
+      var state = "ready"; // ready | countdown | fight | roundEnd | matchEnd
+      var paused = false, mode = "online"; // online | 2p | cpu
+      /* Online room (peer-to-peer; host simulates, guest mirrors) */
+      var netRole = null; // "host" | "guest" | null
+      var localIdx = 0;   // which fighter this browser controls online
+      var roomCode = null, peer = null, conn = null;
+      var opponentConnected = false, roomError = false, guestDisconnected = false, roomFull = false;
+      var remoteHeld = { left: false, right: false, block: false };
+      var netEvents = [], lastSnapshotAt = 0, joinTimer = null, hostRetries = 0;
+      var guestTargets = [null, null], lastSeenAnnounceSeq = 0;
+      var photoData = [null, null]; // downsized data URLs, sent to opponent
+      var profileTimer = null, pingTimer = null, lastGuestMsgAt = 0;
+      var round = 1, timeLeft = 60, stateT = 0, shake = 0, hitFreeze = 0;
+      var roundWinner = null;
+
+      function resetPositions() {
+        fighters[0].x = 300; fighters[0].facing = 1;
+        fighters[1].x = 660; fighters[1].facing = -1;
+        fighters.forEach(function (f) {
+          f.y = GROUND; f.vx = 0; f.vy = 0; f.hp = 100; f.energy = 40;
+          f.onGround = true; f.blocking = false; f.moving = 0;
+          f.punchT = 0; f.castT = 0; f.hurtT = 0; f.flashT = 0; f.koT = 0;
+          f.punchCd = 0; f.skillCd = 0;
+        });
+        projectiles = []; floaters = [];
+        timeLeft = 60;
+        syncHud(true);
+      }
+
+      /* ---------------- HUD ---------------- */
+      var hud = [
+        { name: $("hudName1"), fill: $("hpFill1"), ghost: $("hpGhost1"), bar: $("hpBar1"),
+          en: $("enFill1"), enBar: $("enBar1"), wins: $("wins1").children },
+        { name: $("hudName2"), fill: $("hpFill2"), ghost: $("hpGhost2"), bar: $("hpBar2"),
+          en: $("enFill2"), enBar: $("enBar2"), wins: $("wins2").children }
+      ];
+      function syncHud(snap) {
+        fighters.forEach(function (f, i) {
+          var h = hud[i];
+          h.name.textContent = f.name;
+          h.fill.style.width = Math.max(0, f.hp) + "%";
+          if (snap) { h.ghost.style.transition = "none"; h.ghost.style.width = Math.max(0, f.hp) + "%";
+            requestAnimationFrame(function () { h.ghost.style.transition = ""; }); }
+          else h.ghost.style.width = Math.max(0, f.hp) + "%";
+          h.bar.classList.toggle("low", f.hp > 0 && f.hp <= 25);
+          h.en.style.width = Math.min(100, f.energy) + "%";
+          h.enBar.classList.toggle("ready", f.energy >= SKILL_COST);
+          for (var w = 0; w < h.wins.length; w++) {
+            h.wins[w].className = w < f.wins ? ("on " + (i === 0 ? "p1" : "p2")) : "";
+          }
+        });
+        var t = Math.max(0, Math.ceil(timeLeft));
+        $("timer").innerHTML = t + "<small>ROUND " + round + "</small>";
+        $("timer").classList.toggle("urgent", state === "fight" && t <= 10);
+        $("roundLabel").textContent = state === "ready" ? "BEST OF 3" :
+          "ROUND " + round + " · FIRST TO 2";
+      }
+      var announceState = { big: "", sub: "", seq: 0, visible: false };
+      function showAnnounce(big, sub) {
+        var box = $("announce");
+        $("announceBig").textContent = big;
+        $("announceSub").textContent = sub || "";
+        box.classList.remove("show");
+        void box.offsetWidth;
+        box.classList.add("show");
+        $("liveRegion").textContent = big + (sub ? " " + sub : "");
+      }
+      function announce(big, sub) {
+        announceState = { big: big, sub: sub || "", seq: announceState.seq + 1, visible: true };
+        showAnnounce(big, sub);
+      }
+      function clearAnnounce() {
+        if (announceState.visible) announceState.seq++;
+        announceState.visible = false;
+        $("announce").classList.remove("show");
+      }
+
+      /* ---------------- Combat actions ---------------- */
+      function canAct(f) {
+        return state === "fight" && !paused && f.hurtT <= 0 && f.hp > 0;
+      }
+      function tryJump(f) {
+        if (!canAct(f) || !f.onGround || f.blocking) return;
+        f.vy = -1020; f.onGround = false;
+        spawnDust(f.x, GROUND, 6);
+        sfx.jump();
+      }
+      function tryPunch(f) {
+        if (!canAct(f) || f.punchCd > 0 || f.castT > 0 || f.blocking) return;
+        f.punchT = 0.22; f.punchHitDone = false; f.punchCd = 0.4;
+        sfx.punchSwing();
+      }
+      function trySkill(f) {
+        if (!canAct(f) || f.skillCd > 0 || f.blocking || f.energy < SKILL_COST) {
+          if (state === "fight" && f.energy < SKILL_COST && f.skillCd <= 0) {
+            addFloater(f.x, f.y - 205, "NEED ENERGY", "#fbbf24", 15);
+          }
+          return;
+        }
+        f.energy -= SKILL_COST;
+        f.castT = 0.3; f.skillCd = 0.85;
+        var opp = fighters[1 - f.idx];
+        f.facing = opp.x >= f.x ? 1 : -1;
+        projectiles.push({
+          x: f.x + f.facing * 46, y: f.y - 118,
+          vx: f.facing * f.skill.speed, owner: f.idx,
+          color: f.colors.bright, core: "#ffffff",
+          r: f.skill.radius, dmg: f.skill.dmg, life: 2.2
+        });
+        burst(f.x + f.facing * 46, f.y - 118, f.colors.bright, 14, 190);
+        shake = Math.max(shake, 3);
+        sfx.cast();
+        syncHud(false);
+      }
+      function applyHit(attacker, defender, dmg, knock, kind) {
+        var blocked = defender.blocking && defender.onGround;
+        var dealt = blocked ? (kind === "skill" ? 2 : 1) : dmg;
+        defender.hp = Math.max(0, defender.hp - dealt);
+        defender.flashT = 0.14;
+        defender.energy = Math.min(100, defender.energy + 6);
+        attacker.energy = Math.min(100, attacker.energy + (kind === "skill" ? 4 : 9));
+        var dir = defender.x >= attacker.x ? 1 : -1;
+        defender.vx = dir * (blocked ? knock * 0.35 : knock);
+        if (!blocked) {
+          defender.hurtT = kind === "skill" ? 0.34 : 0.22;
+          defender.punchT = 0; defender.castT = 0;
+          if (kind === "skill" && defender.onGround) { defender.vy = -260; defender.onGround = false; }
+        }
+        var hx = defender.x - dir * 26, hy = defender.y - 118;
+        burst(hx, hy, blocked ? "#fbbf24" : attacker.colors.bright, blocked ? 8 : 16, blocked ? 150 : 260);
+        addFloater(defender.x, defender.y - 200, blocked ? "BLOCKED" : "-" + dealt,
+          blocked ? "#fbbf24" : "#ffffff", blocked ? 15 : 21);
+        shake = Math.max(shake, blocked ? 2 : (kind === "skill" ? 9 : 5));
+        if (kind === "skill" && !blocked) hitFreeze = 0.045;
+        if (blocked) sfx.block(); else if (kind === "skill") sfx.blastHit(); else sfx.punchHit();
+        syncHud(false);
+        if (defender.hp <= 0) endRound(attacker, true);
+      }
+      function burst(x, y, color, count, speed) {
+        if (netRole === "host" && opponentConnected) {
+          queueNetEvent({ k: "burst", x: Math.round(x), y: Math.round(y), color: color, count: count, speed: speed });
+        }
+        for (var i = 0; i < count; i++) {
+          var a = Math.random() * 6.283, s = speed * (0.3 + Math.random() * 0.9);
+          particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60,
+            life: 0.35 + Math.random() * 0.4, maxLife: 0.75, r: 2 + Math.random() * 3.5, color: color });
+        }
+      }
+      function spawnDust(x, y, count) {
+        for (var i = 0; i < count; i++) {
+          particles.push({ x: x + (Math.random() - 0.5) * 44, y: y - 3,
+            vx: (Math.random() - 0.5) * 130, vy: -20 - Math.random() * 45,
+            life: 0.4 + Math.random() * 0.3, maxLife: 0.7, r: 3 + Math.random() * 5, color: "rgba(214,200,180,0.55)" });
+        }
+      }
+      function addFloater(x, y, text, color, size) {
+        floaters.push({ x: x, y: y, text: text, color: color, size: size, life: 0.85 });
+        if (netRole === "host" && opponentConnected) {
+          queueNetEvent({ k: "floater", x: Math.round(x), y: Math.round(y), text: text, color: color, size: size });
+        }
+      }
+
+      /* ---------------- Round flow ---------------- */
+      function startMatch() {
+        ensureAudio();
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        if (mode === "online" && (netRole !== "host" || !opponentConnected)) {
+          refreshLobbyUI();
+          return;
+        }
+        fighters.forEach(function (f) { f.wins = 0; });
+        round = 1;
+        $("overlay").hidden = true;
+        if (mode === "online") setRoomStatus("Fight on — good luck!", "ok");
+        startRound();
+      }
+      function startRound() {
+        resetPositions();
+        $("overlay").hidden = true;
+        state = "countdown"; stateT = 1.35; paused = false; syncPauseBtn();
+        announce("ROUND " + round, fighters[0].name + "  vs  " + fighters[1].name);
+        syncHud(true);
+      }
+      function endRound(winner, isKo) {
+        if (state !== "fight") return;
+        state = "roundEnd"; stateT = 2.4; roundWinner = winner;
+        if (winner) winner.wins++;
+        fighters.forEach(function (f) { if (f.hp <= 0) f.koT = 0.001; });
+        if (isKo) { announce("K.O.!", winner ? winner.name + " takes the round" : ""); sfx.ko(); shake = 14; }
+        else if (winner) { announce("TIME!", winner.name + " wins on health"); sfx.bell(); }
+        else { announce("DRAW", "Nobody takes the round"); sfx.bell(); }
+        syncHud(false);
+      }
+      function afterRound() {
+        var champ = fighters[0].wins >= 2 ? fighters[0] : (fighters[1].wins >= 2 ? fighters[1] : null);
+        if (champ) {
+          state = "matchEnd";
+          clearAnnounce();
+          $("liveRegion").textContent = champ.name + " wins the match";
+          refreshLobbyUI();
+          if (netRole === "host") sendSnapshot(true);
+        } else {
+          round++;
+          startRound();
+        }
+      }
+      function resetToReady() {
+        state = "ready"; paused = false; round = 1;
+        fighters.forEach(function (f) { f.wins = 0; });
+        resetPositions();
+        clearAnnounce(); syncPauseBtn();
+        refreshLobbyUI();
+        syncHud(true);
+        if (netRole === "host") sendSnapshot(true);
+      }
+      function escapeHtml(s) {
+        return s.replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      /* ---------------- Input ---------------- */
+      var keys = {};
+      var touchHeld = [{}, {}];
+      var KEYMAP = {
+        KeyA: [0, "left"], KeyD: [0, "right"], KeyW: [0, "jump"], KeyS: [0, "block"],
+        KeyF: [0, "punch"], KeyG: [0, "skill"],
+        ArrowLeft: [1, "left"], ArrowRight: [1, "right"], ArrowUp: [1, "jump"], ArrowDown: [1, "block"],
+        Comma: [1, "punch"], Period: [1, "skill"], KeyK: [1, "punch"], KeyL: [1, "skill"]
+      };
+      function isTyping() {
+        var el = document.activeElement;
+        return el && (el.tagName === "INPUT" && el.type === "text" || el.tagName === "TEXTAREA");
+      }
+      document.addEventListener("keydown", function (ev) {
+        if (isTyping()) return;
+        if (ev.code === "KeyP" || ev.code === "Escape") {
+          if (state === "fight" || state === "countdown") togglePause();
+          return;
+        }
+        var map = KEYMAP[ev.code];
+        if (!map) return;
+        ev.preventDefault();
+        ensureAudio();
+        if (ev.repeat) return;
+        keys[ev.code] = true;
+        var act = map[1];
+        if (mode === "online") {
+          // Either key set drives your own fighter.
+          if (netRole === "guest") {
+            sendGuestInput();
+            if (act === "jump" || act === "punch" || act === "skill") {
+              sendMsg({ t: "action", act: act });
+            }
+          } else if (netRole === "host") {
+            var hf = fighters[0];
+            if (act === "jump") tryJump(hf);
+            else if (act === "punch") tryPunch(hf);
+            else if (act === "skill") trySkill(hf);
+          }
+          return;
+        }
+        var f = fighters[map[0]];
+        if (map[0] === 1 && mode === "cpu") return;
+        if (act === "jump") tryJump(f);
+        else if (act === "punch") tryPunch(f);
+        else if (act === "skill") trySkill(f);
+      });
+      document.addEventListener("keyup", function (ev) {
+        keys[ev.code] = false;
+        if (mode === "online" && netRole === "guest") sendGuestInput();
+      });
+      window.addEventListener("blur", function () {
+        keys = {}; touchHeld = [{}, {}];
+        if (mode === "online" && netRole === "guest") sendGuestInput();
+      });
+
+      function heldInput(idx) {
+        if (mode === "online" && netRole === "host" && idx === 1) return remoteHeld;
+        if (mode === "online" && idx === localIdx) return ownHeld();
+        var codes = idx === 0
+          ? { left: "KeyA", right: "KeyD", block: "KeyS" }
+          : { left: "ArrowLeft", right: "ArrowRight", block: "ArrowDown" };
+        return {
+          left: !!(keys[codes.left] || touchHeld[idx].left),
+          right: !!(keys[codes.right] || touchHeld[idx].right),
+          block: !!(keys[codes.block] || touchHeld[idx].block)
+        };
+      }
+      // Your own held directions online: both key sets count.
+      function ownHeld() {
+        return {
+          left: !!(keys.KeyA || keys.ArrowLeft || touchHeld[localIdx].left),
+          right: !!(keys.KeyD || keys.ArrowRight || touchHeld[localIdx].right),
+          block: !!(keys.KeyS || keys.ArrowDown || touchHeld[localIdx].block)
+        };
+      }
+      function sendGuestInput() {
+        if (netRole !== "guest") return;
+        var h = ownHeld();
+        sendMsg({ t: "input", left: h.left, right: h.right, block: h.block });
+      }
+
+      // Touch / mouse pads
+      document.querySelectorAll(".touch-cluster").forEach(function (cluster) {
+        var idx = parseInt(cluster.getAttribute("data-player"), 10);
+        cluster.querySelectorAll("button").forEach(function (btn) {
+          var act = btn.getAttribute("data-act");
+          function down(ev) {
+            ev.preventDefault(); ensureAudio();
+            btn.classList.add("held");
+            if (idx === 1 && mode === "cpu") return;
+            if (mode === "online" && idx !== localIdx) return;
+            touchHeld[idx][act] = true;
+            if (mode === "online" && netRole === "guest") {
+              sendGuestInput();
+              if (act === "jump" || act === "punch" || act === "skill") {
+                sendMsg({ t: "action", act: act });
+              }
+              return;
+            }
+            var f = fighters[idx];
+            if (act === "jump") tryJump(f);
+            else if (act === "punch") tryPunch(f);
+            else if (act === "skill") trySkill(f);
+          }
+          function up(ev) {
+            if (ev) ev.preventDefault();
+            btn.classList.remove("held");
+            touchHeld[idx][act] = false;
+            if (mode === "online" && netRole === "guest") sendGuestInput();
+          }
+          btn.addEventListener("pointerdown", down);
+          btn.addEventListener("pointerup", up);
+          btn.addEventListener("pointercancel", up);
+          btn.addEventListener("pointerleave", up);
+          btn.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+        });
+      });
+
+      /* ---------------- CPU opponent ---------------- */
+      function cpuControl(f, opp, dt) {
+        var input = { left: false, right: false, block: false };
+        if (state !== "fight") return input;
+        f.aiThink -= dt;
+        var dist = opp.x - f.x, adist = Math.abs(dist), dir = dist >= 0 ? 1 : -1;
+        // React to incoming projectiles
+        var incoming = null;
+        for (var i = 0; i < projectiles.length; i++) {
+          var p = projectiles[i];
+          if (p.owner !== f.idx && Math.sign(p.vx) === Math.sign(f.x - p.x) && Math.abs(f.x - p.x) < 210) incoming = p;
+        }
+        if (incoming && f.onGround) {
+          if (Math.random() < 0.55) { tryJump(f); }
+          else input.block = true;
+          return input;
+        }
+        if (f.aiThink <= 0) {
+          f.aiThink = 0.14 + Math.random() * 0.14;
+          if (adist > 300 && f.energy >= SKILL_COST && Math.random() < 0.6) trySkill(f);
+          else if (adist < 92 && Math.random() < 0.75) tryPunch(f);
+          else if (adist < 130 && Math.random() < 0.18) tryJump(f);
+          f.aiMove = adist > 84 ? dir : (Math.random() < 0.25 ? -dir : 0);
+          if (opp.punchT > 0 && adist < 110 && Math.random() < 0.5) f.aiMove = 0;
+        }
+        if (opp.punchT > 0 && adist < 105 && f.onGround && Math.random() < 0.6) input.block = true;
+        else if (f.aiMove < 0) input.left = true;
+        else if (f.aiMove > 0) input.right = true;
+        return input;
+      }
+
+      /* ---------------- Update ---------------- */
+      function updateFighter(f, opp, input, dt) {
+        f.idlePhase += dt;
+        ["punchCd", "skillCd", "hurtT", "flashT"].forEach(function (k) {
+          if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
+        });
+        if (f.punchT > 0) f.punchT = Math.max(0, f.punchT - dt);
+        if (f.castT > 0) f.castT = Math.max(0, f.castT - dt);
+        if (f.koT > 0) f.koT += dt;
+
+        var fighting = state === "fight" && f.hp > 0;
+        f.blocking = !!(fighting && input.block && f.onGround && f.hurtT <= 0 && f.punchT <= 0 && f.castT <= 0);
+        var move = 0;
+        if (fighting && f.hurtT <= 0 && !f.blocking && f.castT <= 0) {
+          if (input.left) move -= 1;
+          if (input.right) move += 1;
+        }
+        f.moving = move;
+        var speed = 345;
+        if (move !== 0) {
+          f.vx = move * speed;
+          f.walkPhase += dt * 11;
+          if (f.onGround) f.facing = move;
+        } else if (f.onGround) {
+          f.vx *= Math.pow(0.0001, dt); // fast ground friction, keeps knockback slide brief
+          if (Math.abs(f.vx) < 4) f.vx = 0;
+        }
+        // Face opponent when idle on ground
+        if (f.onGround && move === 0 && f.hurtT <= 0 && f.hp > 0 && state !== "ready") {
+          f.facing = opp.x >= f.x ? 1 : -1;
+        }
+        f.x += f.vx * dt;
+        if (!f.onGround) {
+          f.vy += 2350 * dt;
+          f.y += f.vy * dt;
+          if (f.y >= GROUND) {
+            f.y = GROUND; f.vy = 0; f.onGround = true;
+            spawnDust(f.x, GROUND, 7);
+          }
+        }
+        f.x = Math.max(52, Math.min(W - 52, f.x));
+        if (fighting) f.energy = Math.min(100, f.energy + 6.5 * dt);
+
+        // Punch hit window
+        if (f.punchT > 0.08 && f.punchT < 0.2 && !f.punchHitDone && state === "fight") {
+          var dx = (opp.x - f.x) * f.facing;
+          var dy = Math.abs((opp.y - 110) - (f.y - 110));
+          if (dx > 18 && dx < 102 && dy < 78 && opp.hp > 0) {
+            f.punchHitDone = true;
+            applyHit(f, opp, 6, 300, "punch");
+          }
+        }
+      }
+
+      function updateAmbient(dt) {
+        // Ambient embers always drift
+        embers.forEach(function (em) {
+          em.y -= em.s * dt;
+          em.x += Math.sin(em.drift += dt * 0.7) * 9 * dt;
+          if (em.y < -6) { em.y = H + 6; em.x = Math.random() * W; }
+        });
+        particles = particles.filter(function (p) {
+          p.life -= dt;
+          p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt;
+          return p.life > 0;
+        });
+        floaters = floaters.filter(function (fl) {
+          fl.life -= dt; fl.y -= 46 * dt;
+          return fl.life > 0;
+        });
+        if (shake > 0) shake = Math.max(0, shake - dt * 42);
+      }
+
+      function update(dt) {
+        updateAmbient(dt);
+        if (mode === "online" && netRole === "guest") {
+          // Mirror the host: ease fighters toward the latest snapshot.
+          fighters.forEach(function (f, i) {
+            var t = guestTargets[i];
+            if (!t) return;
+            var k = Math.min(1, dt * 20);
+            f.x += (t.x - f.x) * k;
+            f.y += (t.y - f.y) * k;
+          });
+          return;
+        }
+        if (paused) return;
+
+        if (state === "countdown") {
+          stateT -= dt;
+          fighters.forEach(function (f) { f.idlePhase += dt; });
+          if (stateT <= 0) {
+            state = "fight";
+            announce("FIGHT!", "");
+            sfx.bell();
+            setTimeout(function () { if (state === "fight") clearAnnounce(); }, 650);
+          }
+          return;
+        }
+        if (state === "roundEnd") {
+          stateT -= dt;
+          fighters.forEach(function (f, i) {
+            updateFighter(f, fighters[1 - i], { left: false, right: false, block: false }, dt);
+          });
+          updateProjectiles(dt);
+          if (stateT <= 0) afterRound();
+          return;
+        }
+        if (state !== "fight") {
+          fighters.forEach(function (f) { f.idlePhase += dt; });
+          return;
+        }
+
+        timeLeft -= dt;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          var a = fighters[0], b = fighters[1];
+          endRound(a.hp === b.hp ? null : (a.hp > b.hp ? a : b), false);
+          syncHud(false);
+          return;
+        }
+
+        var in0 = heldInput(0);
+        var in1 = mode === "cpu" ? cpuControl(fighters[1], fighters[0], dt) : heldInput(1);
+        updateFighter(fighters[0], fighters[1], in0, dt);
+        updateFighter(fighters[1], fighters[0], in1, dt);
+
+        // Body collision: keep fighters from overlapping
+        var f0 = fighters[0], f1 = fighters[1];
+        var gap = f1.x - f0.x, minGap = 66;
+        if (Math.abs(gap) < minGap && Math.abs(f0.y - f1.y) < 110) {
+          var push = (minGap - Math.abs(gap)) / 2 * (gap >= 0 ? 1 : -1);
+          f0.x -= push; f1.x += push;
+          f0.x = Math.max(52, Math.min(W - 52, f0.x));
+          f1.x = Math.max(52, Math.min(W - 52, f1.x));
+        }
+        updateProjectiles(dt);
+        syncHud(false);
+      }
+
+      function updateProjectiles(dt) {
+        projectiles = projectiles.filter(function (p) {
+          p.x += p.vx * dt;
+          p.life -= dt;
+          if (Math.random() < 0.85) {
+            particles.push({ x: p.x - Math.sign(p.vx) * p.r * 0.7, y: p.y + (Math.random() - 0.5) * p.r,
+              vx: -p.vx * 0.12, vy: (Math.random() - 0.5) * 40,
+              life: 0.28, maxLife: 0.28, r: 2 + Math.random() * 3, color: p.color });
+          }
+          var target = fighters[1 - p.owner];
+          var dx = Math.abs(target.x - p.x);
+          var bodyTop = target.y - 172, bodyBot = target.y - 8;
+          if (state === "fight" && target.hp > 0 && dx < 34 + p.r * 0.55 && p.y > bodyTop && p.y < bodyBot) {
+            applyHit(fighters[p.owner], target, p.dmg, 460, "skill");
+            return false;
+          }
+          // Projectiles cancel each other out
+          for (var i = 0; i < projectiles.length; i++) {
+            var q = projectiles[i];
+            if (q !== p && q.owner !== p.owner && Math.abs(q.x - p.x) < p.r + q.r && Math.abs(q.y - p.y) < 40) {
+              burst((p.x + q.x) / 2, p.y, "#fbbf24", 22, 300);
+              addFloater((p.x + q.x) / 2, p.y - 42, "CLASH!", "#fbbf24", 19);
+              q.life = 0; p.life = 0; shake = Math.max(shake, 6);
+              sfx.blastHit();
+              return false;
+            }
+          }
+          return p.life > 0 && p.x > -50 && p.x < W + 50;
+        });
+      }
+
+      /* ---------------- Drawing ---------------- */
+      function drawBackground(t) {
+        var sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+        sky.addColorStop(0, "#1b1e42");
+        sky.addColorStop(0.45, "#4c2a5e");
+        sky.addColorStop(0.78, "#b34a5e");
+        sky.addColorStop(1, "#e8764d");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, GROUND);
+
+        // Stars in the upper sky
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        for (var s = 0; s < 60; s++) {
+          var sx = (s * 173) % W, sy = (s * 97) % 190;
+          var tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.9 + s));
+          ctx.globalAlpha = tw * (1 - sy / 220);
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+        ctx.globalAlpha = 1;
+
+        // Setting sun with retro bands
+        var sunX = W / 2, sunY = 330, sunR = 118;
+        var sunGrad = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+        sunGrad.addColorStop(0, "#fde68a");
+        sunGrad.addColorStop(0.55, "#fb923c");
+        sunGrad.addColorStop(1, "#f43f5e");
+        ctx.save();
+        ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, 6.283); ctx.clip();
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(sunX - sunR, sunY - sunR, sunR * 2, sunR * 2);
+        ctx.fillStyle = "rgba(27,30,66,0.85)";
+        var bandY = sunY + 16, bandH = 3;
+        while (bandY < sunY + sunR) { ctx.fillRect(sunX - sunR, bandY, sunR * 2, bandH); bandY += bandH + 13; bandH += 2.4; }
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        var glow = ctx.createRadialGradient(sunX, sunY, sunR * 0.4, sunX, sunY, sunR * 2.1);
+        glow.addColorStop(0, "#fb923c"); glow.addColorStop(1, "rgba(251,146,60,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(sunX - sunR * 2.1, sunY - sunR * 2.1, sunR * 4.2, sunR * 4.2);
+        ctx.restore();
+
+        // Mountain silhouettes
+        ctx.fillStyle = "#34254f";
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND);
+        ctx.lineTo(0, 356); ctx.lineTo(120, 292); ctx.lineTo(230, 348); ctx.lineTo(330, 306);
+        ctx.lineTo(430, 362); ctx.lineTo(560, 318); ctx.lineTo(680, 366); ctx.lineTo(790, 300);
+        ctx.lineTo(880, 350); ctx.lineTo(W, 322); ctx.lineTo(W, GROUND);
+        ctx.closePath(); ctx.fill();
+
+        // Pagoda silhouette, left
+        ctx.fillStyle = "#241a3d";
+        drawPagoda(118, GROUND, 1);
+        drawPagoda(852, GROUND, 0.72);
+
+        // Torii gate behind the fighters
+        ctx.fillStyle = "rgba(30,20,48,0.92)";
+        ctx.fillRect(W / 2 - 196, 268, 392, 15);           // top beam
+        ctx.fillRect(W / 2 - 168, 306, 336, 10);           // second beam
+        ctx.fillRect(W / 2 - 158, 268, 17, GROUND - 268);  // pillars
+        ctx.fillRect(W / 2 + 141, 268, 17, GROUND - 268);
+        ctx.fillRect(W / 2 - 6, 283, 12, 24);              // center strut
+        // Beam end caps curve up slightly
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 210, 268); ctx.lineTo(W / 2 - 196, 256); ctx.lineTo(W / 2 - 196, 283); ctx.lineTo(W / 2 - 210, 283);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(W / 2 + 210, 268); ctx.lineTo(W / 2 + 196, 256); ctx.lineTo(W / 2 + 196, 283); ctx.lineTo(W / 2 + 210, 283);
+        ctx.closePath(); ctx.fill();
+
+        // Hanging lanterns
+        [-150, 150].forEach(function (off) {
+          var lx = W / 2 + off, sway = Math.sin(t * 1.4 + off) * 4;
+          ctx.strokeStyle = "rgba(20,14,36,0.9)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(lx, 283); ctx.lineTo(lx + sway, 306); ctx.stroke();
+          var lg = ctx.createRadialGradient(lx + sway, 320, 2, lx + sway, 320, 30);
+          lg.addColorStop(0, "rgba(253,224,171,0.95)");
+          lg.addColorStop(0.4, "rgba(251,146,60,0.55)");
+          lg.addColorStop(1, "rgba(251,146,60,0)");
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(lx + sway, 320, 30, 0, 6.283); ctx.fill();
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath(); ctx.ellipse(lx + sway, 320, 10, 13, 0, 0, 6.283); ctx.fill();
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(lx + sway - 6, 305, 12, 4);
+          ctx.fillRect(lx + sway - 6, 331, 12, 4);
+        });
+
+        // Arena floor: wooden platform with perspective planks
+        var floor = ctx.createLinearGradient(0, GROUND, 0, H);
+        floor.addColorStop(0, "#4a2f3a");
+        floor.addColorStop(0.12, "#3a2436");
+        floor.addColorStop(1, "#1d1428");
+        ctx.fillStyle = floor;
+        ctx.fillRect(0, GROUND, W, H - GROUND);
+        ctx.strokeStyle = "rgba(251,191,36,0.5)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, GROUND + 1); ctx.lineTo(W, GROUND + 1); ctx.stroke();
+        ctx.strokeStyle = "rgba(0,0,0,0.35)";
+        ctx.lineWidth = 2;
+        for (var i = -8; i <= 8; i++) {
+          ctx.beginPath();
+          ctx.moveTo(W / 2 + i * 56, GROUND);
+          ctx.lineTo(W / 2 + i * 108, H);
+          ctx.stroke();
+        }
+        [14, 34, 58].forEach(function (dy) {
+          ctx.beginPath(); ctx.moveTo(0, GROUND + dy); ctx.lineTo(W, GROUND + dy); ctx.stroke();
+        });
+        // Center emblem
+        ctx.strokeStyle = "rgba(251,191,36,0.28)";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(W / 2, GROUND + 36, 120, 20, 0, 0, 6.283); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(W / 2, GROUND + 36, 62, 11, 0, 0, 6.283); ctx.stroke();
+      }
+      function drawPagoda(cx, baseY, scale) {
+        var tiers = [86, 66, 48], y = baseY;
+        for (var i = 0; i < 3; i++) {
+          var wTier = tiers[i] * scale, hTier = 44 * scale;
+          ctx.fillRect(cx - wTier / 2 + 10 * scale, y - hTier, wTier - 20 * scale, hTier);
+          ctx.beginPath();
+          ctx.moveTo(cx - wTier / 2 - 8 * scale, y - hTier);
+          ctx.lineTo(cx, y - hTier - 20 * scale);
+          ctx.lineTo(cx + wTier / 2 + 8 * scale, y - hTier);
+          ctx.lineTo(cx + wTier / 2 - 4 * scale, y - hTier + 8 * scale);
+          ctx.lineTo(cx - wTier / 2 + 4 * scale, y - hTier + 8 * scale);
+          ctx.closePath(); ctx.fill();
+          y -= hTier + 12 * scale;
+        }
+        ctx.fillRect(cx - 2 * scale, y - 26 * scale, 4 * scale, 26 * scale);
+      }
+
+      function limb(x1, y1, x2, y2, x3, y3, width, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3);
+        ctx.stroke();
+      }
+
+      function drawFighter(f, t) {
+        var c = f.colors;
+        // Shadow
+        var airH = GROUND - f.y;
+        var shadowScale = Math.max(0.35, 1 - airH / 340);
+        ctx.save();
+        ctx.globalAlpha = 0.4 * shadowScale;
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.ellipse(f.x, GROUND + 8, 52 * shadowScale, 10 * shadowScale, 0, 0, 6.283);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        // KO fall: rotate back and sink
+        if (f.koT > 0) {
+          var fall = Math.min(1, f.koT * 2.6);
+          var ease = 1 - Math.pow(1 - fall, 3);
+          ctx.rotate(-f.facing * ease * 1.35);
+          ctx.translate(0, -ease * 6);
+        }
+        ctx.scale(f.facing, 1);
+
+        var bob = f.onGround && f.moving === 0 && f.koT === 0 ? Math.sin(f.idlePhase * 4.2) * 2.4 : 0;
+        var crouch = f.blocking ? 9 : 0;
+        var hurtLean = f.hurtT > 0 ? -7 : 0;
+        var hipY = -56 + crouch * 0.6, shoulderY = -102 + bob + crouch, headY = -140 + bob + crouch;
+        var lean = hurtLean + (f.moving !== 0 ? 4 : 0) + (f.castT > 0 ? 5 : 0);
+
+        // Legs
+        var swing = f.moving !== 0 && f.onGround ? Math.sin(f.walkPhase) * 17 : 0;
+        var frontFoot, backFoot, frontKnee, backKnee;
+        if (!f.onGround) {
+          frontFoot = [20, -16]; frontKnee = [22, -40];
+          backFoot = [-16, -8]; backKnee = [-8, -36];
+        } else if (f.blocking) {
+          frontFoot = [24, 0]; frontKnee = [20, -30];
+          backFoot = [-24, 0]; backKnee = [-16, -28];
+        } else {
+          frontFoot = [19 + swing, 0]; frontKnee = [15 + swing * 0.5, -30];
+          backFoot = [-21 - swing, 0]; backKnee = [-13 - swing * 0.5, -30];
+        }
+        limb(-4, hipY, backKnee[0], backKnee[1], backFoot[0], backFoot[1] - 4, 15, c.pants);
+        limb(5, hipY, frontKnee[0], frontKnee[1], frontFoot[0], frontFoot[1] - 4, 15, c.pants);
+        // Shoes
+        ctx.fillStyle = c.bright;
+        [frontFoot, backFoot].forEach(function (foot) {
+          ctx.beginPath();
+          ctx.ellipse(foot[0] + 5, foot[1] - 4, 12, 5.5, 0, 0, 6.283);
+          ctx.fill();
+        });
+
+        // Back arm (behind torso)
+        var guardBob = Math.sin(f.idlePhase * 4.2 + 1) * 2;
+        var backHand = [13, shoulderY + 16 + guardBob], backElbow = [-8, shoulderY + 30];
+        if (f.castT > 0) { backHand = [36, shoulderY + 24]; backElbow = [14, shoulderY + 36]; }
+        if (f.blocking) { backHand = [26, shoulderY + 6]; backElbow = [8, shoulderY + 30]; }
+        if (f.hurtT > 0) { backHand = [-24, shoulderY + 4]; backElbow = [-16, shoulderY + 26]; }
+        limb(-2 + lean * 0.4, shoulderY + 4, backElbow[0], backElbow[1], backHand[0], backHand[1], 12.5, c.dark);
+        ctx.fillStyle = c.skin;
+        ctx.beginPath(); ctx.arc(backHand[0], backHand[1], 8, 0, 6.283); ctx.fill();
+
+        // Torso: jacket with inner shirt and belt
+        ctx.save();
+        ctx.translate(lean * 0.5, 0);
+        ctx.fillStyle = c.main;
+        ctx.beginPath();
+        ctx.moveTo(-19, shoulderY - 2);
+        ctx.lineTo(20, shoulderY - 2);
+        ctx.lineTo(14, hipY + 4);
+        ctx.lineTo(-14, hipY + 4);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.moveTo(-7, shoulderY);
+        ctx.lineTo(11, shoulderY);
+        ctx.lineTo(5, hipY + 2);
+        ctx.lineTo(-4, hipY + 2);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = c.dark;
+        ctx.fillRect(-15, hipY - 4, 30, 9);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(-4, hipY - 3, 9, 7);
+        // Jacket shading stripe
+        ctx.fillStyle = "rgba(255,255,255,0.16)";
+        ctx.fillRect(12, shoulderY, 5, hipY - shoulderY);
+        ctx.restore();
+
+        // Front arm
+        var frontHand = [31, shoulderY + 10 - guardBob], frontElbow = [20, shoulderY + 30];
+        var punching = f.punchT > 0;
+        if (punching) {
+          var ext = Math.sin(Math.min(1, (0.22 - f.punchT) / 0.22) * Math.PI);
+          frontHand = [31 + ext * 34, shoulderY + 8];
+          frontElbow = [20 + ext * 20, shoulderY + 20 - ext * 8];
+        } else if (f.castT > 0) {
+          frontHand = [40, shoulderY + 12]; frontElbow = [18, shoulderY + 34];
+        } else if (f.blocking) {
+          frontHand = [29, shoulderY - 2]; frontElbow = [24, shoulderY + 28];
+        } else if (f.hurtT > 0) {
+          frontHand = [-6, shoulderY - 12]; frontElbow = [6, shoulderY + 22];
+        } else if (!f.onGround) {
+          frontHand = [26, shoulderY - 6]; frontElbow = [16, shoulderY + 22];
+        }
+        limb(8 + lean * 0.5, shoulderY + 4, frontElbow[0], frontElbow[1], frontHand[0], frontHand[1], 13, c.main);
+        // Glove / fist
+        ctx.fillStyle = punching || f.castT > 0 ? c.bright : c.skin;
+        ctx.beginPath(); ctx.arc(frontHand[0], frontHand[1], punching ? 10.5 : 8.5, 0, 6.283); ctx.fill();
+        if (f.castT > 0) {
+          var charge = 10 + Math.sin(t * 40) * 3;
+          var cg = ctx.createRadialGradient(frontHand[0] + 8, frontHand[1], 1, frontHand[0] + 8, frontHand[1], charge * 2);
+          cg.addColorStop(0, "rgba(255,255,255,0.95)");
+          cg.addColorStop(0.4, c.bright);
+          cg.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = cg;
+          ctx.beginPath(); ctx.arc(frontHand[0] + 8, frontHand[1], charge * 2, 0, 6.283); ctx.fill();
+        }
+
+        // Block shield
+        if (f.blocking) {
+          ctx.save();
+          ctx.globalAlpha = 0.5 + Math.sin(t * 9) * 0.14;
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(6, shoulderY + 22, 52, -1.15, 1.15);
+          ctx.stroke();
+          ctx.globalAlpha *= 0.35;
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath();
+          ctx.arc(6, shoulderY + 22, 52, -1.15, 1.15);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+
+        drawHead(f, lean, headY, t);
+
+        // Hit flash
+        if (f.flashT > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.65, f.flashT * 4);
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.ellipse(2, -92 + crouch, 40, 86, 0, 0, 6.283);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Name tag above head
+        if (f.koT === 0) {
+          ctx.save();
+          ctx.font = "700 13px 'Chakra Petch', sans-serif";
+          var label = (f.idx === 0 ? "P1 · " : "P2 · ") + f.name.toUpperCase() +
+            (mode === "online" && f.idx === localIdx ? " (YOU)" : "");
+          var tw = ctx.measureText(label).width + 18;
+          var tagY = f.y - 196 + bob;
+          ctx.fillStyle = "rgba(10,12,26,0.72)";
+          roundRect(f.x - tw / 2, tagY - 12, tw, 22, 11);
+          ctx.fill();
+          ctx.strokeStyle = c.bright; ctx.lineWidth = 1.4;
+          roundRect(f.x - tw / 2, tagY - 12, tw, 22, 11);
+          ctx.stroke();
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(label, f.x, tagY);
+          ctx.restore();
+        }
+      }
+
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawHead(f, lean, headY, t) {
+        var c = f.colors, hx = 3 + lean * 0.7, hy = headY, r = 37;
+        // Headband tails fluttering behind
+        var flutter = Math.sin(t * 7 + f.idx * 3) * 5 - (f.moving * f.facing) * 4;
+        ctx.strokeStyle = c.bright;
+        ctx.lineCap = "round";
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(hx - r + 6, hy - 14);
+        ctx.quadraticCurveTo(hx - r - 16, hy - 8 + flutter, hx - r - 26, hy + 8 + flutter * 1.4);
+        ctx.stroke();
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(hx - r + 8, hy - 6);
+        ctx.quadraticCurveTo(hx - r - 12, hy + 4 - flutter, hx - r - 20, hy + 20 - flutter);
+        ctx.stroke();
+
+        // Head circle: uploaded photo or drawn face
+        ctx.save();
+        ctx.beginPath(); ctx.arc(hx, hy, r, 0, 6.283); ctx.clip();
+        if (f.img) {
+          var iw = f.img.naturalWidth, ih = f.img.naturalHeight;
+          var side = Math.min(iw, ih);
+          // Bias the crop upward so faces near the top of a photo stay in frame
+          var sx = (iw - side) / 2, sy = Math.max(0, (ih - side) * 0.22);
+          ctx.drawImage(f.img, sx, sy, side, side, hx - r, hy - r, r * 2, r * 2);
+        } else {
+          ctx.fillStyle = c.skin;
+          ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
+          // Hair
+          ctx.fillStyle = c.hair;
+          ctx.beginPath();
+          ctx.arc(hx - 2, hy - 12, r - 2, Math.PI * 0.95, Math.PI * 2.05);
+          ctx.quadraticCurveTo(hx + 8, hy - 26, hx - 2, hy - 12);
+          ctx.closePath(); ctx.fill();
+          // Determined eyes + brows
+          ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(hx + 2, hy - 6); ctx.lineTo(hx + 15, hy - 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(hx + 20, hy - 7); ctx.lineTo(hx + 30, hy - 4); ctx.stroke();
+          ctx.fillStyle = "#1f2937";
+          ctx.beginPath(); ctx.arc(hx + 11, hy + 3, 3.4, 0, 6.283); ctx.fill();
+          ctx.beginPath(); ctx.arc(hx + 26, hy + 2, 3.1, 0, 6.283); ctx.fill();
+          // Nose + gritted mouth
+          ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(hx + 20, hy + 6); ctx.lineTo(hx + 17, hy + 13); ctx.stroke();
+          ctx.strokeStyle = "#7c2d12"; ctx.lineWidth = 3;
+          ctx.beginPath();
+          if (f.hurtT > 0) { ctx.arc(hx + 14, hy + 22, 6, 0, 6.283); }
+          else { ctx.moveTo(hx + 6, hy + 22); ctx.lineTo(hx + 24, hy + 20); }
+          ctx.stroke();
+          // Cheek blush of effort
+          ctx.fillStyle = "rgba(244,114,182,0.35)";
+          ctx.beginPath(); ctx.ellipse(hx + 2, hy + 14, 7, 4.5, 0, 0, 6.283); ctx.fill();
+        }
+        // Headband across the top of the head
+        ctx.fillStyle = c.bright;
+        ctx.fillRect(hx - r, hy - r + 4, r * 2, 13);
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath(); ctx.arc(hx + 12, hy - r + 10.5, 4.4, 0, 6.283); ctx.fill();
+        ctx.restore();
+        // Ring
+        ctx.strokeStyle = c.bright;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.arc(hx, hy, r, 0, 6.283); ctx.stroke();
+        ctx.strokeStyle = "rgba(10,12,26,0.55)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(hx, hy, r + 3.4, 0, 6.283); ctx.stroke();
+      }
+
+      function drawProjectiles(t) {
+        projectiles.forEach(function (p) {
+          ctx.save();
+          var pulse = 1 + Math.sin(t * 26 + p.x * 0.05) * 0.14;
+          var g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r * 2.4 * pulse);
+          g.addColorStop(0, "rgba(255,255,255,0.98)");
+          g.addColorStop(0.28, p.color);
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.4 * pulse, 0, 6.283); ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.52 * pulse, 0, 6.283); ctx.fill();
+          // Motion streaks
+          ctx.strokeStyle = p.color;
+          ctx.lineCap = "round";
+          for (var i = -1; i <= 1; i++) {
+            ctx.globalAlpha = 0.55 - Math.abs(i) * 0.16;
+            ctx.lineWidth = 3.4 - Math.abs(i);
+            ctx.beginPath();
+            ctx.moveTo(p.x - Math.sign(p.vx) * p.r * 0.8, p.y + i * p.r * 0.55);
+            ctx.lineTo(p.x - Math.sign(p.vx) * (p.r * 2.6 + Math.abs(i) * -8), p.y + i * p.r * 0.55);
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+      }
+
+      function render(t) {
+        ctx.save();
+        if (shake > 0.2) {
+          ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake * 0.7);
+        }
+        drawBackground(t);
+        // Rising embers
+        embers.forEach(function (em) {
+          ctx.save();
+          ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t * 2 + em.drift * 3);
+          ctx.fillStyle = "#fdba74";
+          ctx.beginPath(); ctx.arc(em.x, em.y, em.r, 0, 6.283); ctx.fill();
+          ctx.restore();
+        });
+        drawFighter(fighters[0], t);
+        drawFighter(fighters[1], t);
+        drawProjectiles(t);
+        particles.forEach(function (p) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+          ctx.restore();
+        });
+        floaters.forEach(function (fl) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, fl.life * 2.2);
+          ctx.font = "700 " + fl.size + "px 'Chakra Petch', sans-serif";
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,12,26,0.8)";
+          ctx.strokeText(fl.text, fl.x, fl.y);
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y);
+          ctx.restore();
+        });
+        if (paused) {
+          ctx.fillStyle = "rgba(7,9,20,0.55)";
+          ctx.fillRect(-20, -20, W + 40, H + 40);
+          ctx.fillStyle = "#fff";
+          ctx.font = "42px 'Archivo Black', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("PAUSED", W / 2, H / 2);
+        }
+        ctx.restore();
+      }
+
+      /* ---------------- Main loop ---------------- */
+      var lastTs = 0;
+      function frame(ts) {
+        requestAnimationFrame(frame);
+        if (!lastTs) lastTs = ts;
+        var dt = Math.min(0.033, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (hitFreeze > 0) { hitFreeze -= dt; render(ts / 1000); return; }
+        update(dt);
+        if (netRole === "host" && opponentConnected && ts - lastSnapshotAt > 33) {
+          lastSnapshotAt = ts;
+          sendSnapshot(false);
+        }
+        render(ts / 1000);
+      }
+
+      /* ---------------- UI wiring ---------------- */
+      function syncPauseBtn() {
+        $("pauseBtn").setAttribute("aria-pressed", paused ? "true" : "false");
+        $("pauseBtn").querySelector("span").textContent = paused ? "Resume" : "Pause";
+      }
+      function togglePause() {
+        if (state !== "fight" && state !== "countdown") return;
+        paused = !paused;
+        syncPauseBtn();
+        if (netRole === "host") sendSnapshot(true);
+      }
+      $("overlayBtn").addEventListener("click", function () {
+        ensureAudio();
+        if (mode === "online" && netRole === "guest") {
+          if (state === "matchEnd" && opponentConnected) {
+            sendMsg({ t: "rematch-request" });
+            this.textContent = "Rematch requested\u2026";
+            this.disabled = true;
+            setRoomStatus("Rematch requested \u2014 waiting for the host to start it.", "wait");
+          }
+          return;
+        }
+        startMatch();
+      });
+      $("pauseBtn").addEventListener("click", function () {
+        ensureAudio();
+        if (mode === "online" && netRole === "guest") sendMsg({ t: "pause-request" });
+        else togglePause();
+      });
+      $("resetBtn").addEventListener("click", function () {
+        ensureAudio();
+        if (mode === "online" && netRole === "guest") return;
+        resetToReady();
+      });
+      $("soundBtn").addEventListener("click", function () {
+        ensureAudio();
+        soundOn = !soundOn;
+        this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        this.querySelector("span").textContent = soundOn ? "Sound on" : "Sound off";
+        if (soundOn) sfx.bell();
+      });
+      function setMode(next) {
+        if (next === mode) { refreshLobbyUI(); return; }
+        if (next === "online") {
+          createRoom(genRoomCode());
+          resetToReady();
+        } else {
+          if (mode === "online") leaveRoom();
+          mode = next;
+          resetToReady();
+        }
+        refreshLobbyUI();
+      }
+      $("modeOnline").addEventListener("click", function () { ensureAudio(); setMode("online"); });
+      $("mode2p").addEventListener("click", function () { ensureAudio(); setMode("2p"); });
+      $("modeCpu").addEventListener("click", function () { ensureAudio(); setMode("cpu"); });
+
+      // Room card buttons
+      $("copyLinkBtn").addEventListener("click", function () {
+        ensureAudio();
+        var btn = this, input = $("roomLink");
+        function done() {
+          btn.textContent = "Copied!";
+          setTimeout(function () { btn.textContent = "Copy link"; }, 1700);
+          $("liveRegion").textContent = "Room link copied. Send it to your opponent.";
+        }
+        function fallback() {
+          input.focus(); input.select();
+          try { input.setSelectionRange(0, input.value.length); } catch (e) {}
+          try {
+            if (document.execCommand("copy")) { done(); return; }
+          } catch (e) {}
+          $("liveRegion").textContent = "Copy the room link from the text field.";
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(input.value).then(done, fallback);
+        } else fallback();
+      });
+      $("newRoomBtn").addEventListener("click", function () {
+        ensureAudio();
+        if (netRole === "guest") moveIdentityToHost();
+        createRoom(genRoomCode());
+        resetToReady();
+      });
+      $("leaveRoomBtn").addEventListener("click", function () { ensureAudio(); setMode("2p"); });
+      $("rejoinBtn").addEventListener("click", function () {
+        ensureAudio();
+        if (roomCode) joinRoom(roomCode);
+      });
+
+      // Names
+      [1, 2].forEach(function (n) {
+        var input = $("name" + n);
+        input.addEventListener("input", function () {
+          if (mode === "online" && n - 1 !== localIdx) return;
+          var name = input.value.trim() || ("Player " + n);
+          fighters[n - 1].name = name;
+          $("avatarLetter" + n).textContent = name.charAt(0).toUpperCase();
+          syncHud(false);
+          if (mode === "online") {
+            clearTimeout(profileTimer);
+            profileTimer = setTimeout(sendProfile, 350);
+          }
+        });
+        input.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") input.blur();
+          ev.stopPropagation();
+        });
+      });
+
+      // Photo upload -> fighter head (downsized so it can be sent to the opponent)
+      function applyPhotoData(n, dataUrl) {
+        var img = new Image();
+        img.onload = function () {
+          fighters[n - 1].img = img;
+          var preview = $("avatarImg" + n);
+          preview.src = dataUrl;
+          preview.hidden = false;
+          $("avatarLetter" + n).style.visibility = "hidden";
+          $("uploadLabel" + n).textContent = "Change face photo";
+          refreshLobbyUI();
+        };
+        img.src = dataUrl;
+      }
+      function clearPhoto(n) {
+        photoData[n - 1] = null;
+        fighters[n - 1].img = null;
+        var preview = $("avatarImg" + n);
+        preview.hidden = true;
+        preview.removeAttribute("src");
+        $("avatarLetter" + n).style.visibility = "visible";
+        $("uploadLabel" + n).textContent = "Upload face photo";
+        refreshLobbyUI();
+      }
+      function photoLocked(n) { return mode === "online" && n - 1 !== localIdx; }
+      [1, 2].forEach(function (n) {
+        var input = $("photo" + n);
+        var label = input.previousElementSibling;
+        label.addEventListener("keydown", function (ev) {
+          if (photoLocked(n)) return;
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); input.click(); }
+        });
+        input.addEventListener("change", function () {
+          var file = input.files && input.files[0];
+          if (!file || photoLocked(n)) return;
+          if (!/^image\//.test(file.type)) {
+            $("liveRegion").textContent = "That file is not an image. Choose a photo instead.";
+            return;
+          }
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              // Square-crop (biased up, where faces usually are) and shrink
+              // to 320px so the photo fits easily in a data-channel message.
+              var c = document.createElement("canvas");
+              c.width = 320; c.height = 320;
+              var g = c.getContext("2d");
+              g.fillStyle = "#151930";
+              g.fillRect(0, 0, 320, 320);
+              var side = Math.min(img.naturalWidth, img.naturalHeight);
+              var sx = (img.naturalWidth - side) / 2;
+              var sy = Math.max(0, (img.naturalHeight - side) * 0.22);
+              g.drawImage(img, sx, sy, side, side, 0, 0, 320, 320);
+              var dataUrl = c.toDataURL("image/jpeg", 0.86);
+              photoData[n - 1] = dataUrl;
+              applyPhotoData(n, dataUrl);
+              burst(fighters[n - 1].x, fighters[n - 1].y - 140, fighters[n - 1].colors.bright, 18, 220);
+              $("liveRegion").textContent = fighters[n - 1].name + " now has your photo as their head.";
+              if (mode === "online" && n - 1 === localIdx) sendProfile();
+            };
+            img.onerror = function () {
+              $("liveRegion").textContent = "That image could not be loaded. Try another photo.";
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+          input.value = "";
+        });
+        $("remove" + n).addEventListener("click", function () {
+          if (photoLocked(n)) return;
+          clearPhoto(n);
+          if (mode === "online" && n - 1 === localIdx) sendProfile();
+        });
+      });
+
+      // Drag & drop a photo onto a fighter card
+      [1, 2].forEach(function (n) {
+        var card = $("avatar" + n).closest(".card");
+        ["dragenter", "dragover"].forEach(function (evt) {
+          card.addEventListener(evt, function (ev) {
+            ev.preventDefault();
+            card.style.borderColor = "#fbbf24";
+          });
+        });
+        ["dragleave", "drop"].forEach(function (evt) {
+          card.addEventListener(evt, function (ev) {
+            ev.preventDefault();
+            card.style.borderColor = "";
+          });
+        });
+        card.addEventListener("drop", function (ev) {
+          var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+          if (!file || photoLocked(n) || !/^image\//.test(file.type)) return;
+          var dt = new DataTransfer();
+          dt.items.add(file);
+          var input = $("photo" + n);
+          input.files = dt.files;
+          input.dispatchEvent(new Event("change"));
+        });
+      });
+
+
+      /* ---------------- Online room (WebRTC peer-to-peer) ----------------
+         First visitor hosts: a room code goes into the URL and the link is
+         shown for sharing. Whoever opens that link joins as Player 2.
+         The host runs the simulation and streams snapshots; the guest
+         sends inputs. Names and face photos travel over the data channel. */
+      function genRoomCode() {
+        var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", code = "";
+        for (var i = 0; i < 8; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+        return code;
+      }
+      function peerIdFor(code) { return "muse-faceoff-v1-" + code.toLowerCase(); }
+      function roomLink() {
+        var u = new URL(window.location.href);
+        if (roomCode) u.searchParams.set("room", roomCode);
+        return u.toString();
+      }
+      function setRoomUrl(code) {
+        try {
+          var u = new URL(window.location.href);
+          if (code) u.searchParams.set("room", code);
+          else u.searchParams.delete("room");
+          window.history.replaceState(null, "", u.toString());
+        } catch (e) { /* sandboxed frame may refuse; link field still works */ }
+      }
+      function setRoomStatus(text, kind) {
+        $("roomStatus").textContent = text;
+        $("roomDot").className = "room-dot" + (kind === "ok" ? " ok" : kind === "err" ? " err" : "");
+        $("liveRegion").textContent = text;
+      }
+      function queueNetEvent(ev) { if (netEvents.length < 80) netEvents.push(ev); }
+      function sendMsg(msg) {
+        if (conn && conn.open) { try { conn.send(msg); } catch (e) {} }
+      }
+      function sendProfile() {
+        if (mode !== "online") return;
+        sendMsg({ t: "profile", name: fighters[localIdx].name, photo: photoData[localIdx] });
+      }
+
+      function refreshLobbyUI() {
+        $("modeOnline").setAttribute("aria-pressed", mode === "online" ? "true" : "false");
+        $("mode2p").setAttribute("aria-pressed", mode === "2p" ? "true" : "false");
+        $("modeCpu").setAttribute("aria-pressed", mode === "cpu" ? "true" : "false");
+        $("roomCard").style.display = mode === "online" ? "" : "none";
+        $("roomLink").value = roomCode ? roomLink() : "";
+        $("roomCodeLabel").textContent = roomCode || "—";
+        $("copyLinkBtn").disabled = !roomCode;
+        $("newRoomBtn").textContent = netRole === "guest" ? "Create my own room" : "New room";
+        $("rejoinBtn").hidden = !(netRole === "guest" && guestDisconnected);
+        $("roomHint").textContent = netRole === "guest"
+          ? "You joined through a room link, so you are Player 2. Set your name and face photo — the host sees them too — then wait for the host to start."
+          : "Share the room link with your opponent. When they open it, they join this room as Player 2 and the fight can start. You are Player 1.";
+        $("resetBtn").disabled = mode === "online" && netRole === "guest";
+
+        // Fighter card tags + locks (online: only your own card is editable)
+        [1, 2].forEach(function (n) {
+          var idx = n - 1, locked = mode === "online" && idx !== localIdx;
+          $("tag" + n).textContent = "PLAYER " + n +
+            (mode === "online" ? (idx === localIdx ? " · YOU" : " · OPPONENT") : "");
+          $("name" + n).readOnly = locked;
+          $("photo" + n).disabled = locked;
+          $("photo" + n).previousElementSibling.classList.toggle("disabled", locked);
+          $("photo" + n).closest(".upload-row").style.display = locked ? "none" : "";
+          $("remove" + n).hidden = locked || !photoData[idx];
+        });
+
+        // Touch pads: online/CPU show only your own pad
+        var single = mode !== "2p";
+        $("touchControls").classList.toggle("single", single);
+        $("touchP1").style.display = single && mode === "online" && localIdx === 1 ? "none" : "";
+        $("touchP2").style.display = single && !(mode === "online" && localIdx === 1) ? "none" : "";
+        $("touchLabel1").textContent = mode === "online" && localIdx === 0 ? "YOU · PLAYER 1" : "PLAYER 1";
+        $("touchLabel2").textContent = mode === "online" && localIdx === 1 ? "YOU · PLAYER 2" : "PLAYER 2";
+        $("keysP1").style.opacity = mode === "online" && localIdx === 1 ? "0.45" : "";
+        $("keysP2").style.opacity = mode === "online" && localIdx === 0 ? "0.45" : "";
+        $("controlsNote").textContent =
+          mode === "online"
+            ? "Online: you control your own fighter with either key set (A/D/W/S/F/G or the arrow keys with , and .), or the touch pad under the arena. Your face photo is sent directly to your opponent's browser so they see your fighter's head."
+            : mode === "cpu"
+              ? "You are Player 1 (A/D/W/S/F/G, or the touch pad). The CPU controls Player 2. Photos stay in this browser session."
+              : "Both players share one keyboard, or use the two touch pads under the arena. Photos stay in this browser session.";
+
+        // Overlay (lobby / match end)
+        var ov = $("overlay"), btn = $("overlayBtn"), text = $("overlayText");
+        if (state !== "ready" && state !== "matchEnd") { ov.hidden = true; return; }
+        ov.hidden = false;
+        if (state === "matchEnd") {
+          var champ = fighters[0].wins >= 2 ? fighters[0] : fighters[1];
+          ov.querySelector("h1").innerHTML =
+            '<span class="' + (champ.idx === 0 ? "a" : "b") + '">' +
+            escapeHtml(champ.name.toUpperCase()) + "</span> WINS";
+          text.textContent = "Final score " + fighters[0].wins + " – " + fighters[1].wins + "." +
+            (mode === "online"
+              ? (netRole === "host" ? " Run it back whenever you're ready." : " Ask the host for a rematch, or swap in a new face photo first.")
+              : " Swap in a new face photo, or run it back.");
+          if (mode === "online" && netRole === "guest") {
+            btn.textContent = opponentConnected ? "Ask for rematch" : "Host disconnected";
+            btn.disabled = !opponentConnected;
+          } else if (mode === "online" && !opponentConnected) {
+            btn.textContent = "Waiting for opponent…";
+            btn.disabled = true;
+          } else {
+            btn.textContent = "Rematch";
+            btn.disabled = false;
+          }
+          return;
+        }
+        ov.querySelector("h1").innerHTML = '<span class="a">FACE</span>-<span class="b">OFF</span>';
+        if (mode === "online" && netRole === "host") {
+          if (opponentConnected) {
+            text.textContent = fighters[1].name + " joined as Player 2. Set your face photo, then start the fight. First to win 2 rounds takes the match.";
+            btn.textContent = "Start fight";
+            btn.disabled = false;
+          } else if (roomError) {
+            text.textContent = "The room couldn't be reached. Tap New room to try again, or play Local 2P / Vs CPU below.";
+            btn.textContent = "Room unavailable";
+            btn.disabled = true;
+          } else {
+            text.textContent = "Your room is ready. Copy the room link and send it to your opponent — when they open it, they join as Player 2. Meanwhile, put your face on your fighter.";
+            btn.textContent = "Waiting for opponent…";
+            btn.disabled = true;
+          }
+        } else if (mode === "online" && netRole === "guest") {
+          if (opponentConnected) {
+            text.textContent = "You're in — you are Player 2. Set your name and face photo; the host sees them too. The host starts the fight.";
+            btn.textContent = "Waiting for host to start…";
+          } else if (roomError) {
+            text.textContent = "This room couldn't be joined. Create your own room and share its link instead.";
+            btn.textContent = "Room unavailable";
+          } else if (guestDisconnected) {
+            text.textContent = "Disconnected from the host. Tap Rejoin in the Online Room panel, or create your own room.";
+            btn.textContent = "Disconnected";
+          } else {
+            text.textContent = "Joining the room as Player 2…";
+            btn.textContent = "Joining room…";
+          }
+          btn.disabled = true;
+        } else {
+          text.textContent = mode === "cpu"
+            ? "Upload a photo to put your face on Player 1, then fight the CPU. First to win 2 rounds takes the match."
+            : "Upload a photo to put your face on a fighter, then battle on one keyboard. First to win 2 rounds takes the match.";
+          btn.textContent = "Start fight";
+          btn.disabled = false;
+        }
+      }
+
+      function teardownPeer() {
+        if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+        if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+        if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+        opponentConnected = false;
+        remoteHeld = { left: false, right: false, block: false };
+        netEvents = [];
+      }
+      function leaveRoom() {
+        teardownPeer();
+        netRole = null; roomCode = null;
+        guestDisconnected = false; roomError = false;
+        setRoomUrl(null);
+      }
+      // Guest creating their own room: their name/photo move to Player 1.
+      function moveIdentityToHost() {
+        fighters[0].name = fighters[1].name;
+        $("name1").value = fighters[1].name;
+        $("avatarLetter1").textContent = fighters[1].name.charAt(0).toUpperCase();
+        photoData[0] = photoData[1];
+        if (photoData[0]) applyPhotoData(1, photoData[0]); else clearPhoto(1);
+        fighters[1].name = "Rin";
+        $("name2").value = "Rin";
+        $("avatarLetter2").textContent = "R";
+        clearPhoto(2);
+        syncHud(false);
+      }
+
+      function createRoom(code) {
+        teardownPeer();
+        mode = "online"; netRole = "host"; localIdx = 0;
+        roomCode = code || genRoomCode();
+        guestDisconnected = false; roomError = false; roomFull = false;
+        setRoomUrl(roomCode);
+        setRoomStatus("Creating your room…", "wait");
+        refreshLobbyUI();
+        if (typeof Peer === "undefined") {
+          roomError = true;
+          setRoomStatus("Online play couldn't load (the connection library was blocked). Local 2P and Vs CPU still work.", "err");
+          refreshLobbyUI();
+          return;
+        }
+        peer = new Peer(peerIdFor(roomCode), { debug: 0 });
+        peer.on("open", function () {
+          hostRetries = 0;
+          if (!opponentConnected) {
+            setRoomStatus("Room ready — copy the link and send it to your opponent. Waiting for Player 2 to join…", "wait");
+          }
+          refreshLobbyUI();
+        });
+        peer.on("connection", handleHostConnection);
+        peer.on("disconnected", function () {
+          if (peer && !peer.destroyed && !opponentConnected) {
+            setRoomStatus("Connection to the room service dropped — reconnecting…", "err");
+            try { peer.reconnect(); } catch (e) {}
+          }
+        });
+        peer.on("error", handlePeerError);
+      }
+
+      function joinRoom(code) {
+        teardownPeer();
+        mode = "online"; netRole = "guest"; localIdx = 1;
+        roomCode = code;
+        guestDisconnected = false; roomError = false; roomFull = false;
+        setRoomUrl(roomCode);
+        setRoomStatus("Joining room " + roomCode + " as Player 2…", "wait");
+        refreshLobbyUI();
+        if (typeof Peer === "undefined") {
+          roomError = true;
+          setRoomStatus("Online play couldn't load (the connection library was blocked). Create your own room once it loads, or play locally.", "err");
+          refreshLobbyUI();
+          return;
+        }
+        peer = new Peer({ debug: 0 });
+        peer.on("open", function () {
+          conn = peer.connect(peerIdFor(roomCode), { reliable: true });
+          setupGuestConnection(conn);
+          joinTimer = setTimeout(function () {
+            if (!opponentConnected && !roomError) {
+              guestDisconnected = true;
+              setRoomStatus("Still can't reach the host — make sure they still have the room open, then tap Rejoin.", "err");
+              refreshLobbyUI();
+            }
+          }, 14000);
+        });
+        peer.on("disconnected", function () {
+          if (peer && !peer.destroyed && !opponentConnected) {
+            try { peer.reconnect(); } catch (e) {}
+          }
+        });
+        peer.on("error", handlePeerError);
+      }
+
+      function handlePeerError(err) {
+        var type = err && err.type;
+        if (netRole === "host" && type === "unavailable-id" && hostRetries < 3) {
+          hostRetries++;
+          createRoom(genRoomCode());
+          return;
+        }
+        if (opponentConnected) return; // live match: data channel errors surface via close
+        if (netRole === "guest" && type === "peer-unavailable") {
+          roomError = true; guestDisconnected = false;
+          if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+          setRoomStatus("That room wasn't found — the host may have left. Create your own room and share its link.", "err");
+        } else if (type === "network" || type === "server-error" || type === "socket-error" || type === "socket-closed") {
+          roomError = true;
+          if (netRole === "guest") guestDisconnected = true;
+          setRoomStatus("The room service is unreachable right now. Check your connection, then tap " +
+            (netRole === "guest" ? "Rejoin" : "New room") + " to retry.", "err");
+        } else {
+          roomError = true;
+          setRoomStatus("Something went wrong with the room connection. Tap " +
+            (netRole === "guest" ? "Create my own room" : "New room") + " to try again.", "err");
+        }
+        refreshLobbyUI();
+      }
+
+      function handleHostConnection(c) {
+        if (conn && conn.open) {
+          // Room full: tell the extra visitor, then hang up.
+          c.on("open", function () {
+            try { c.send({ t: "full" }); } catch (e) {}
+            setTimeout(function () { try { c.close(); } catch (e) {} }, 400);
+          });
+          return;
+        }
+        conn = c;
+        c.on("open", function () {
+          opponentConnected = true; roomError = false;
+          lastGuestMsgAt = Date.now();
+          if (state === "fight" || state === "countdown") {
+            setRoomStatus("Player 2 rejoined — press Resume to continue the fight.", "ok");
+          } else {
+            setRoomStatus("Player 2 joined! Press Start fight when you're both ready.", "ok");
+          }
+          sendProfile();
+          sendSnapshot(true);
+          refreshLobbyUI();
+        });
+        c.on("data", handleMessage);
+        c.on("close", function () { hostOpponentLeft(c); });
+        c.on("error", function () {});
+      }
+      function hostOpponentLeft(c) {
+        if (conn !== c) return;
+        conn = null; opponentConnected = false;
+        remoteHeld = { left: false, right: false, block: false };
+        if (state === "fight" || state === "countdown") { paused = true; syncPauseBtn(); }
+        setRoomStatus("Player 2 disconnected. The fight is paused — the same room link works if they rejoin.", "err");
+        refreshLobbyUI();
+      }
+      // Abrupt drops (closed laptop, lost network) may never fire "close";
+      // the guest pings every 2.5s, so silence means they're gone.
+      setInterval(function () {
+        if (netRole === "host" && opponentConnected && conn &&
+            Date.now() - lastGuestMsgAt > 9000) {
+          var c = conn;
+          try { c.close(); } catch (e) {}
+          hostOpponentLeft(c);
+        }
+      }, 2000);
+
+      function setupGuestConnection(c) {
+        c.on("open", function () {
+          if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+          if (roomFull) return; // "full" can land before the open event
+          opponentConnected = true; guestDisconnected = false; roomError = false;
+          if (pingTimer) clearInterval(pingTimer);
+          pingTimer = setInterval(function () { sendMsg({ t: "ping" }); }, 2500);
+          setRoomStatus("Connected! You're Player 2. Set your face photo — the host starts the fight.", "ok");
+          sendProfile();
+          refreshLobbyUI();
+        });
+        c.on("data", handleMessage);
+        c.on("close", function () {
+          if (conn !== c) return;
+          conn = null; opponentConnected = false;
+          if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+          if (!roomError) {
+            guestDisconnected = true;
+            if (state === "fight" || state === "countdown") announce("HOST LEFT", "Connection lost");
+            setRoomStatus("Disconnected from the host. Tap Rejoin, or create your own room.", "err");
+          }
+          refreshLobbyUI();
+        });
+        c.on("error", function () {});
+      }
+
+      function handleMessage(msg) {
+        if (!msg || typeof msg.t !== "string") return;
+        if (msg.t === "profile") {
+          if (netRole === "host") lastGuestMsgAt = Date.now();
+          applyRemoteProfile(msg);
+          return;
+        }
+        if (msg.t === "full" && netRole === "guest") {
+          roomFull = true;
+          roomError = true; guestDisconnected = false; opponentConnected = false;
+          if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+          setRoomStatus("That room already has two players. Create your own room below and share its link instead.", "err");
+          refreshLobbyUI();
+          return;
+        }
+        if (netRole === "host") {
+          lastGuestMsgAt = Date.now();
+          if (msg.t === "ping") return;
+          if (msg.t === "input") {
+            remoteHeld = { left: !!msg.left, right: !!msg.right, block: !!msg.block };
+          } else if (msg.t === "action") {
+            var f = fighters[1];
+            if (msg.act === "jump") tryJump(f);
+            else if (msg.act === "punch") tryPunch(f);
+            else if (msg.act === "skill") trySkill(f);
+          } else if (msg.t === "pause-request") {
+            togglePause();
+          } else if (msg.t === "rematch-request") {
+            setRoomStatus(fighters[1].name + " wants a rematch! Press Rematch when you're ready.", "ok");
+          }
+        } else if (netRole === "guest" && msg.t === "snapshot") {
+          applySnapshot(msg);
+        }
+      }
+
+      function applyRemoteProfile(msg) {
+        var idx = 1 - localIdx, n = idx + 1;
+        if (typeof msg.name === "string" && msg.name.trim()) {
+          var name = msg.name.trim().slice(0, 12);
+          fighters[idx].name = name;
+          $("name" + n).value = name;
+          $("avatarLetter" + n).textContent = name.charAt(0).toUpperCase();
+        }
+        if (typeof msg.photo === "string" &&
+            msg.photo.indexOf("data:image/") === 0 && msg.photo.length < 1500000) {
+          photoData[idx] = msg.photo;
+          applyPhotoData(n, msg.photo);
+        } else if (!msg.photo) {
+          clearPhoto(n);
+        }
+        syncHud(false);
+        refreshLobbyUI();
+      }
+
+      function sendSnapshot(force) {
+        if (netRole !== "host" || !conn || !conn.open) return;
+        var events = netEvents;
+        netEvents = [];
+        sendMsg({
+          t: "snapshot",
+          state: state, round: round, timeLeft: Math.round(timeLeft * 10) / 10, paused: paused,
+          ann: announceState,
+          events: events,
+          fighters: fighters.map(function (f) {
+            return {
+              x: Math.round(f.x), y: Math.round(f.y), vx: Math.round(f.vx), vy: Math.round(f.vy),
+              facing: f.facing, hp: Math.round(f.hp), energy: Math.round(f.energy), wins: f.wins,
+              onGround: f.onGround, blocking: f.blocking, moving: f.moving,
+              walkPhase: Math.round(f.walkPhase * 100) / 100,
+              idlePhase: Math.round(f.idlePhase * 100) / 100,
+              punchT: Math.round(f.punchT * 1000) / 1000,
+              castT: Math.round(f.castT * 1000) / 1000,
+              hurtT: Math.round(f.hurtT * 1000) / 1000,
+              flashT: Math.round(f.flashT * 1000) / 1000,
+              koT: Math.round(f.koT * 1000) / 1000
+            };
+          }),
+          projectiles: projectiles.map(function (pr) {
+            return { x: Math.round(pr.x), y: Math.round(pr.y), vx: Math.round(pr.vx),
+              owner: pr.owner, r: pr.r, dmg: pr.dmg, color: pr.color };
+          })
+        });
+      }
+
+      function applySnapshot(msg) {
+        if (msg.state === "countdown" && state === "ready" &&
+            document.activeElement && document.activeElement.blur) {
+          document.activeElement.blur(); // so fight keys aren't eaten by the name field
+          setRoomStatus("Fight on — good luck!", "ok");
+        }
+        state = msg.state; round = msg.round; timeLeft = msg.timeLeft; paused = !!msg.paused;
+        (msg.fighters || []).forEach(function (sf, i) {
+          var f = fighters[i];
+          if (!f) return;
+          guestTargets[i] = { x: sf.x, y: sf.y };
+          if (Math.abs(sf.x - f.x) > 180 || Math.abs(sf.y - f.y) > 180 || state === "countdown") {
+            f.x = sf.x; f.y = sf.y;
+          }
+          f.vx = sf.vx; f.vy = sf.vy; f.facing = sf.facing;
+          f.hp = sf.hp; f.energy = sf.energy; f.wins = sf.wins;
+          f.onGround = sf.onGround; f.blocking = sf.blocking; f.moving = sf.moving;
+          f.walkPhase = sf.walkPhase; f.idlePhase = sf.idlePhase;
+          f.punchT = sf.punchT; f.castT = sf.castT; f.hurtT = sf.hurtT;
+          f.flashT = sf.flashT; f.koT = sf.koT;
+        });
+        projectiles = (msg.projectiles || []).map(function (pr) {
+          return { x: pr.x, y: pr.y, vx: pr.vx, owner: pr.owner, r: pr.r,
+            dmg: pr.dmg, color: pr.color, core: "#ffffff", life: 1 };
+        });
+        (msg.events || []).forEach(function (ev) {
+          if (ev.k === "sfx" && sfxRaw[ev.name]) sfxRaw[ev.name]();
+          else if (ev.k === "burst") burst(ev.x, ev.y, ev.color, ev.count, ev.speed);
+          else if (ev.k === "floater") addFloater(ev.x, ev.y, ev.text, ev.color, ev.size);
+        });
+        if (msg.ann && msg.ann.seq !== lastSeenAnnounceSeq) {
+          lastSeenAnnounceSeq = msg.ann.seq;
+          announceState = msg.ann;
+          if (msg.ann.visible) showAnnounce(msg.ann.big, msg.ann.sub);
+          else clearAnnounce();
+        }
+        syncHud(false);
+        syncPauseBtn();
+        if (state === "ready" || state === "matchEnd") refreshLobbyUI();
+        else $("overlay").hidden = true;
+      }
+
+      /* ---------------- Init: host a room, or join via link ---------------- */
+      resetPositions();
+      syncHud(true);
+      var initialRoom = null;
+      try {
+        initialRoom = new URLSearchParams(window.location.search).get("room");
+        if (!initialRoom && window.location.hash) {
+          initialRoom = new URLSearchParams(window.location.hash.slice(1)).get("room");
+        }
+      } catch (e) {}
+      if (initialRoom && /^[A-Za-z0-9-]{4,24}$/.test(initialRoom)) {
+        joinRoom(initialRoom.toUpperCase());
+      } else {
+        createRoom(genRoomCode());
+      }
+      refreshLobbyUI();
+      requestAnimationFrame(frame);
+    })();
+    </script>
+  </body>
+</html>
