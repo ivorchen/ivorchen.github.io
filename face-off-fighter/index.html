@@ -199,6 +199,8 @@
       .howto .who { font-weight: 700; letter-spacing: .06em; }
       .howto .who.p1 { color: var(--p1); } .howto .who.p2 { color: var(--p2); }
       .howto .ult { color: #bef264; font-weight: 700; white-space: nowrap; }
+      .howto .poo { color: #e0aa6e; font-weight: 700; white-space: nowrap; }
+      .howto .poo-note { color: #e0aa6e; font-weight: 600; flex: 1 1 100%; line-height: 1.55; }
       .howto .ult-note { color: #bef264; font-weight: 600; flex: 1 1 100%; line-height: 1.55; }
       .howto kbd { padding: 1px 6px; min-width: 22px; font-size: 11px; }
       .howto kbd.ult-key { border-color: #65a30d; color: #d9f99d; background: #1a2e05; }
@@ -253,6 +255,7 @@
       .touch-cluster.p1 button:active { border-color: var(--p1); }
       .touch-cluster.p2 button:active { border-color: var(--p2); }
       .touch button.ult-btn { border-color: #4d7c0f; color: #d9f99d; }
+      .touch button.poo-btn { border-color: #92600f; color: #f5d0a9; }
       .touch button.ult-btn.ult-ready {
         background: linear-gradient(180deg, #a3e635, #65a30d); color: #1a2e05;
         border-color: #d9f99d; box-shadow: 0 0 16px rgba(163,230,53,.75);
@@ -391,9 +394,10 @@
 
         <div class="howto" aria-label="How to play">
           <span class="howto-title">How to play</span>
-          <span><span class="who p1">P1</span> <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> block <kbd>F</kbd> punch <kbd>H</kbd> kick <kbd>G</kbd> skill <span class="ult"><kbd class="ult-key">J</kbd> Ultimate: Gas Blast</span></span>
-          <span><span class="who p2">P2</span> <kbd>&#8592;</kbd><kbd>&#8594;</kbd> move <kbd>&#8593;</kbd> jump <kbd>&#8595;</kbd> block <kbd>,</kbd> punch <kbd>/</kbd> kick <kbd>.</kbd> skill <span class="ult"><kbd class="ult-key">'</kbd> Ultimate: Gas Blast</span></span>
-          <span class="ult-note">Energy: fighting fills the bar — a full bar banks <b>1 energy ball</b> (green orbs by the bar, up to 3, kept between rounds). Ultimate spends 1 ball: dash in, grab their head to your butt in slow-motion zoom, fart-blast them skyward for 20 HP. Jump or block the dash to dodge; on touch, tap ULT when it lights up green.</span>
+          <span><span class="who p1">P1</span> <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> block <kbd>F</kbd> punch <kbd>H</kbd> kick <kbd>G</kbd> <span class="poo">Poo Throw</span> <span class="ult"><kbd class="ult-key">J</kbd> Ultimate: Gas Blast</span></span>
+          <span><span class="who p2">P2</span> <kbd>&#8592;</kbd><kbd>&#8594;</kbd> move <kbd>&#8593;</kbd> jump <kbd>&#8595;</kbd> block <kbd>,</kbd> punch <kbd>/</kbd> kick <kbd>.</kbd> <span class="poo">Poo Throw</span> <span class="ult"><kbd class="ult-key">'</kbd> Ultimate: Gas Blast</span></span>
+          <span class="poo-note">Skill = <b>Poo Throw</b> (30 energy): lob a cartoon poo in an arc — on hit it <b>sticks to them for 3 seconds</b> and slows their movement. Blocking still chips HP and leaves a smaller splat stuck for 1.5 seconds.</span>
+          <span class="ult-note">Energy: fighting fills the bar — a full bar banks <b>1 energy ball</b> (green orbs by the bar, up to 3, kept between rounds). Ultimate spends 1 ball: dash in, grab them, <b>pull your pants down and wiggle your bare butt</b>, drag their head to it in slow-motion zoom, then fart-blast them skyward for 20 HP (pants come back up after). Jump or block the dash to dodge; on touch, tap ULT when it lights up green.</span>
         </div>
 
         <div class="stage-bar">
@@ -427,7 +431,7 @@
             <button type="button" data-act="block" aria-label="Player 1 block"><span class="glyph">&#9635;</span>BLOCK</button>
             <button type="button" data-act="punch" aria-label="Player 1 punch"><span class="glyph">&#9994;</span>PUNCH</button>
             <button type="button" data-act="kick" aria-label="Player 1 kick"><span class="glyph">&#129461;</span>KICK</button>
-            <button type="button" data-act="skill" aria-label="Player 1 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
+            <button type="button" class="poo-btn" data-act="skill" aria-label="Player 1 throw poo"><span class="glyph">&#128169;</span>POO</button>
             <button type="button" class="ult-btn" data-act="ult" aria-label="Player 1 ultimate Gas Blast, needs an energy ball"><span class="glyph">&#9729;</span>ULT</button>
           </div>
           <div class="touch-cluster p2" data-player="1" id="touchP2">
@@ -438,7 +442,7 @@
             <button type="button" data-act="block" aria-label="Player 2 block"><span class="glyph">&#9635;</span>BLOCK</button>
             <button type="button" data-act="punch" aria-label="Player 2 punch"><span class="glyph">&#9994;</span>PUNCH</button>
             <button type="button" data-act="kick" aria-label="Player 2 kick"><span class="glyph">&#129461;</span>KICK</button>
-            <button type="button" data-act="skill" aria-label="Player 2 cast skill"><span class="glyph">&#10022;</span>SKILL</button>
+            <button type="button" class="poo-btn" data-act="skill" aria-label="Player 2 throw poo"><span class="glyph">&#128169;</span>POO</button>
             <button type="button" class="ult-btn" data-act="ult" aria-label="Player 2 ultimate Gas Blast, needs an energy ball"><span class="glyph">&#9729;</span>ULT</button>
           </div>
         </div>
@@ -477,8 +481,8 @@
             <input class="visually-hidden" type="file" id="photo1" accept="image/*" />
             <button class="remove-btn" id="remove1" type="button" hidden>Remove</button>
           </div>
-          <p class="skill-line"><b>Azure Blast</b> — a fast energy bolt. Costs <span class="cost">30 energy</span> from the bar (it breaks an energy ball if the bar is short); blocking it still chips for <b>3 HP</b>.</p>
-          <p class="skill-line"><b>Ultimate: Gas Blast</b> — fill the energy bar to bank an <span class="cost">energy ball</span> (up to 3); spending 1 ball dashes in, grabs their head to your butt in slow-motion zoom and blasts them skyward for <b>20 HP</b>. Jumping or blocking dodges the grab — and the ball is spent either way.</p>
+          <p class="skill-line"><b>Poo Throw</b> — lob a fast, spinning cartoon poo in an arc. Costs <span class="cost">30 energy</span> from the bar (it breaks an energy ball if the bar is short). On hit it <b>sticks to the opponent for 3 seconds</b>, stinking and slowing their movement; blocking it still chips for <b>3 HP</b> and leaves a smaller splat stuck for 1.5 seconds.</p>
+          <p class="skill-line"><b>Ultimate: Gas Blast</b> — fill the energy bar to bank an <span class="cost">energy ball</span> (up to 3); spending 1 ball dashes in, grabs them, <b>pulls your pants down to show your butt</b> with a wiggle, drags their head to the bare butt in slow-motion zoom and blasts them skyward for <b>20 HP</b> — then the pants come back up. Jumping or blocking dodges the grab — and the ball is spent either way.</p>
         </div>
 
         <div class="card" id="card2">
@@ -497,8 +501,8 @@
             <input class="visually-hidden" type="file" id="photo2" accept="image/*" />
             <button class="remove-btn" id="remove2" type="button" hidden>Remove</button>
           </div>
-          <p class="skill-line"><b>Ember Blast</b> — slower, bigger, hits harder. Costs <span class="cost">30 energy</span> from the bar (it breaks an energy ball if the bar is short); blocking it still chips for <b>4 HP</b>.</p>
-          <p class="skill-line"><b>Ultimate: Gas Blast</b> — fill the energy bar to bank an <span class="cost">energy ball</span> (up to 3); spending 1 ball dashes in, grabs their head to your butt in slow-motion zoom and blasts them skyward for <b>20 HP</b>. Jumping or blocking dodges the grab — and the ball is spent either way.</p>
+          <p class="skill-line"><b>Poo Throw</b> — a slower, bigger mega-poo that hits harder. Costs <span class="cost">30 energy</span> from the bar (it breaks an energy ball if the bar is short). On hit it <b>sticks to the opponent for 3 seconds</b>, stinking and slowing their movement; blocking it still chips for <b>4 HP</b> and leaves a smaller splat stuck for 1.5 seconds.</p>
+          <p class="skill-line"><b>Ultimate: Gas Blast</b> — fill the energy bar to bank an <span class="cost">energy ball</span> (up to 3); spending 1 ball dashes in, grabs them, <b>pulls your pants down to show your butt</b> with a wiggle, drags their head to the bare butt in slow-motion zoom and blasts them skyward for <b>20 HP</b> — then the pants come back up. Jumping or blocking dodges the grab — and the ball is spent either way.</p>
         </div>
 
         <div class="card">
@@ -511,7 +515,7 @@
               <div class="row"><kbd>S</kbd> Block</div>
               <div class="row"><kbd>F</kbd> Punch</div>
               <div class="row"><kbd>H</kbd> Kick</div>
-              <div class="row"><kbd>G</kbd> Skill</div>
+              <div class="row"><kbd>G</kbd> Poo Throw</div>
               <div class="row" style="color:#bef264;font-weight:700"><kbd class="ult-key" style="border-color:#65a30d;color:#d9f99d;background:#1a2e05">J</kbd> Ultimate</div>
             </div>
             <div id="keysP2">
@@ -521,11 +525,12 @@
               <div class="row"><kbd>&#8595;</kbd> Block</div>
               <div class="row"><kbd>,</kbd> Punch</div>
               <div class="row"><kbd>/</kbd> Kick</div>
-              <div class="row"><kbd>.</kbd> Skill</div>
+              <div class="row"><kbd>.</kbd> Poo Throw</div>
               <div class="row" style="color:#bef264;font-weight:700"><kbd class="ult-key" style="border-color:#65a30d;color:#d9f99d;background:#1a2e05">'</kbd> Ultimate</div>
             </div>
           </div>
-          <p class="skill-line"><b style="color:#bef264">Ultimate: Gas Blast</b> — <b>P1: J</b>, <b>P2: '</b> (apostrophe), or tap <b>ULT</b> on touch. Fighting fills the energy bar; a full bar banks <span class="cost">1 energy ball</span> (green orbs beside the bar, up to 3, kept between rounds). The ultimate spends 1 ball — the ULT button lights up green when you have one: dash in, grab their head to your butt in slow-motion zoom, and fart-blast them into the air for <b>20 HP</b>. Jump or block during the dash to dodge the grab, or punch the dasher to interrupt — the ball is spent either way.</p>
+          <p class="skill-line"><b style="color:#e0aa6e">Poo Throw</b> — <b>P1: G</b>, <b>P2: .</b> (period), or tap <b>POO</b> on touch. Costs <span class="cost">30 energy</span>: lob a spinning cartoon poo in an arc. On hit it <b>sticks to the opponent for 3 seconds</b> with stink squiggles and slows their movement; blocking still chips HP and leaves a smaller splat stuck for 1.5 seconds.</p>
+          <p class="skill-line"><b style="color:#bef264">Ultimate: Gas Blast</b> — <b>P1: J</b>, <b>P2: '</b> (apostrophe), or tap <b>ULT</b> on touch. Fighting fills the energy bar; a full bar banks <span class="cost">1 energy ball</span> (green orbs beside the bar, up to 3, kept between rounds). The ultimate spends 1 ball — the ULT button lights up green when you have one: dash in, grab them, <b>take your pants down and wiggle your bare butt</b> at them, drag their head to it in slow-motion zoom, and fart-blast them into the air for <b>20 HP</b> — pants back up during recovery. Jump or block during the dash to dodge the grab, or punch the dasher to interrupt — the ball is spent either way.</p>
           <p class="note" id="controlsNote">Online: you control your own fighter with either key set (A/D/W/S/F/G/H/J or the arrow keys with , . / and '), or the touch pad under the arena. The ULT button lights up green when your energy bar is full. Your face photo is sent directly to your opponent&rsquo;s browser so they see your fighter&rsquo;s head.</p>
         </div>
       </aside>
@@ -600,8 +605,10 @@
         kickSwing: function () { noiseBurst(0.13, 0.06, 1500); },
         kickHit: function () { noiseBurst(0.18, 0.18, 500); tone(110, 45, 0.2, "sine", 0.17); },
         block: function () { tone(220, 180, 0.09, "square", 0.05); },
-        cast: function () { tone(880, 240, 0.28, "sawtooth", 0.06); noiseBurst(0.22, 0.05, 3200); },
-        blastHit: function () { noiseBurst(0.3, 0.2, 1100); tone(320, 45, 0.32, "sine", 0.18); },
+        pooThrow: function () { noiseBurst(0.16, 0.06, 1800); tone(420, 900, 0.22, "sine", 0.045); },
+        pooSplat: function () { noiseBurst(0.24, 0.2, 520); tone(210, 55, 0.26, "sine", 0.16); },
+        pantsDown: function () { noiseBurst(0.3, 0.07, 2600); tone(980, 240, 0.42, "sine", 0.06); },
+        buttWiggle: function () { tone(300, 620, 0.16, "sine", 0.07); tone(620, 340, 0.18, "sine", 0.06); },
         ko: function () { tone(520, 60, 0.8, "sawtooth", 0.1); noiseBurst(0.5, 0.14, 600); },
         ultDash: function () { noiseBurst(0.32, 0.09, 2600); tone(240, 880, 0.3, "sine", 0.06); },
         ultGrab: function () { tone(660, 1180, 0.14, "square", 0.055); },
@@ -634,16 +641,17 @@
           kickT: 0, kickHitDone: false, kickCd: 0,
           castT: 0, skillCd: 0, hurtT: 0, flashT: 0, koT: 0,
           spin: 0, spinV: 0, launched: false, bounced: false,
+          pooT: 0, pooScale: 1, pantsDrop: 0,
           img: null, aiThink: 0, aiMove: 0, aiBlockT: 0
         };
       }
       var fighters = [
         makeFighter(0, "Kai",
           { main: "#0891b2", bright: "#22d3ee", dark: "#164e63", pants: "#1e293b", skin: "#f2c49b", hair: "#1f2937" },
-          { name: "Azure Blast", speed: 700, dmg: 11, radius: 15 }),
+          { name: "Poo Throw", speed: 650, dmg: 10, radius: 17 }),
         makeFighter(1, "Rin",
           { main: "#ea580c", bright: "#ff7847", dark: "#7c2d12", pants: "#292524", skin: "#c68642", hair: "#111827" },
-          { name: "Ember Blast", speed: 560, dmg: 14, radius: 20 })
+          { name: "Poo Throw", speed: 530, dmg: 13, radius: 22 })
       ];
 
       var projectiles = [], particles = [], floaters = [], embers = [];
@@ -665,7 +673,7 @@
       var photoData = [null, null]; // downsized data URLs, sent to opponent
       var profileTimer = null, pingTimer = null, lastGuestMsgAt = 0;
       var round = 1, timeLeft = 60, stateT = 0, shake = 0, hitFreeze = 0;
-      var ult = null; // { atk, phase: dash|grab|pull|fart|recover|miss, t, dir, ... }
+      var ult = null; // { atk, phase: dash|grab|pants|pull|fart|recover|miss, t, dir, ... }
       /* Cinematic camera + slow motion for the ultimate. Both are derived
          from the ult phase/t, which the host already syncs, so the guest
          screen zooms and slows in step without extra netcode. */
@@ -685,6 +693,7 @@
           f.punchT = 0; f.kickT = 0; f.castT = 0; f.hurtT = 0; f.flashT = 0; f.koT = 0;
           f.punchCd = 0; f.kickCd = 0; f.skillCd = 0;
           f.spin = 0; f.spinV = 0; f.launched = false; f.bounced = false; f.aiBlockT = 0;
+          f.pooT = 0; f.pooScale = 1; f.pantsDrop = 0;
         });
         ult = null; timeScale = 1;
         cam.scale = 1; cam.x = W / 2; cam.y = H / 2;
@@ -799,15 +808,18 @@
         f.castT = 0.3; f.skillCd = 0.85;
         var opp = fighters[1 - f.idx];
         f.facing = opp.x >= f.x ? 1 : -1;
+        // Poo Throw: lobbed in a slight arc, spinning as it flies.
         projectiles.push({
-          x: f.x + f.facing * 46, y: f.y - 118,
-          vx: f.facing * f.skill.speed, owner: f.idx,
-          color: f.colors.bright, core: "#ffffff",
-          r: f.skill.radius, dmg: f.skill.dmg, life: 2.2
+          x: f.x + f.facing * 46, y: f.y - 124,
+          vx: f.facing * f.skill.speed, vy: -185, owner: f.idx,
+          color: "#8a5a2b", core: "#a9743f",
+          r: f.skill.radius, dmg: f.skill.dmg, life: 2.2,
+          rot: 0, rotV: f.facing * 7.5
         });
-        burst(f.x + f.facing * 46, f.y - 118, f.colors.bright, 14, 190);
-        shake = Math.max(shake, 3);
-        sfx.cast();
+        burst(f.x + f.facing * 46, f.y - 124, "#8a5a2b", 8, 150);
+        addFloater(f.x, f.y - 208, "POO THROW!", "#e0aa6e", 16);
+        shake = Math.max(shake, 2);
+        sfx.pooThrow();
         syncHud(false);
       }
       /* Energy: the bar fills from fighting (passive + landing/taking
@@ -840,9 +852,10 @@
       }
 
       /* Ultimate: Gas Blast. Costs one banked energy ball, spent hit or miss.
-         Dash in -> grab the head -> pull it to the butt -> fart blast that
-         launches the opponent skyward. Jump or block during the dash to
-         dodge the grab; punching the dasher interrupts it. */
+         Dash in -> grab -> pants down, bare butt shown + wiggled -> pull
+         their head to the butt -> fart blast that launches the opponent
+         skyward -> pants back up in recovery. Jump or block during the
+         dash to dodge the grab; punching the dasher interrupts it. */
       function tryUlt(f) {
         if (state !== "fight" || paused || ult || f.hp <= 0 || f.hurtT > 0) return;
         if (f.balls < 1) {
@@ -883,8 +896,8 @@
       }
       function applyHit(attacker, defender, dmg, knock, kind) {
         var blocked = defender.blocking && defender.onGround;
-        // Chip damage: blocking a skill still costs ~28% of its full damage
-        // (Azure Blast 11 -> 3, Ember Blast 14 -> 4); blocked punches stay at 1.
+        // Chip damage: blocking a Poo Throw still costs ~28% of its full
+        // damage (P1 10 -> 3, P2 13 -> 4); blocked punches stay at 1.
         var dealt = blocked ? (kind === "skill" ? Math.max(1, Math.round(dmg * 0.28)) : 1) : dmg;
         defender.hp = Math.max(0, defender.hp - dealt);
         defender.flashT = 0.14;
@@ -895,21 +908,30 @@
         if (!blocked) {
           defender.hurtT = kind === "skill" ? 0.34 : kind === "kick" ? 0.3 : 0.22;
           defender.punchT = 0; defender.kickT = 0; defender.castT = 0;
-          if (kind === "skill" && defender.onGround) { defender.vy = -260; defender.onGround = false; }
+          if (kind === "skill" && defender.onGround) { defender.vy = -170; defender.onGround = false; }
         }
         if (ult && ult.phase === "dash" && defender.idx === ult.atk && !blocked) {
           ult = null;
           defender.moving = 0;
           addFloater(defender.x, defender.y - 218, "ULT INTERRUPTED!", "#fbbf24", 19);
         }
+        if (kind === "skill") {
+          // The poo sticks: full splat + slow for 3s, smaller/shorter if blocked.
+          defender.pooT = blocked ? 1.5 : 3;
+          defender.pooScale = blocked ? 0.62 : 1;
+          addFloater(defender.x, defender.y - 230,
+            blocked ? "SPLAT! STUCK!" : "STUCK! SLOWED!", "#e0aa6e", 17);
+        }
         var hx = defender.x - dir * 26, hy = defender.y - 118;
-        burst(hx, hy, blocked ? "#fbbf24" : attacker.colors.bright, blocked ? 8 : 16, blocked ? 150 : 260);
+        burst(hx, hy, kind === "skill" ? "#8a5a2b" : (blocked ? "#fbbf24" : attacker.colors.bright),
+          blocked ? 10 : 16, blocked ? 170 : 260);
         addFloater(defender.x, defender.y - 200,
           blocked ? (kind === "skill" ? "BLOCKED -" + dealt : "BLOCKED") : "-" + dealt,
           blocked ? "#fbbf24" : "#ffffff", blocked ? 16 : 21);
         shake = Math.max(shake, blocked ? 2 : (kind === "skill" ? 9 : kind === "kick" ? 7 : 5));
         if (kind === "skill" && !blocked) hitFreeze = 0.045;
-        if (blocked) sfx.block(); else if (kind === "skill") sfx.blastHit(); else if (kind === "kick") sfx.kickHit(); else sfx.punchHit();
+        if (kind === "skill") { sfx.pooSplat(); if (blocked) sfx.block(); }
+        else if (blocked) sfx.block(); else if (kind === "kick") sfx.kickHit(); else sfx.punchHit();
         syncHud(false);
         if (defender.hp <= 0) endRound(attacker, true);
       }
@@ -1156,7 +1178,7 @@
         if (f.aiThink <= 0) {
           f.aiThink = 0.14 + Math.random() * 0.14;
           if (f.balls >= 1 && opp.onGround && !opp.blocking && Math.random() < 0.8) tryUlt(f);
-          else if (adist > 300 && totalEnergy(f) >= SKILL_COST && (f.balls < 1 && f.energy < 65 || Math.random() < 0.15) && Math.random() < 0.6) trySkill(f);
+          else if (adist > 300 && opp.pooT <= 0 && totalEnergy(f) >= SKILL_COST && (f.balls < 1 && f.energy < 65 || Math.random() < 0.15) && Math.random() < 0.6) trySkill(f);
           else if (adist < 92 && Math.random() < 0.75) { if (Math.random() < 0.35) tryKick(f); else tryPunch(f); }
           else if (adist < 132 && Math.random() < 0.45) tryKick(f);
           else if (adist < 130 && Math.random() < 0.18) tryJump(f);
@@ -1178,13 +1200,18 @@
         if (f.punchT > 0) f.punchT = Math.max(0, f.punchT - dt);
         if (f.kickT > 0) f.kickT = Math.max(0, f.kickT - dt);
         if (f.castT > 0) f.castT = Math.max(0, f.castT - dt);
+        if (f.pooT > 0) f.pooT = Math.max(0, f.pooT - dt);
+        // Pants come back up on their own if the cinematic ended early (KO).
+        if (f.pantsDrop > 0 && !(ult && ult.atk === f.idx)) {
+          f.pantsDrop = Math.max(0, f.pantsDrop - dt * 2.4);
+        }
         if (f.koT > 0) f.koT += dt;
         if (!f.onGround && f.spinV) f.spin += f.spinV * dt;
 
         // Locked into the ultimate cinematic: positions are driven by
         // updateUlt, so only timers tick here.
         if (ult && state === "fight" &&
-            (f.idx === ult.atk || ult.phase === "grab" || ult.phase === "pull")) {
+            (f.idx === ult.atk || ult.phase === "grab" || ult.phase === "pants" || ult.phase === "pull")) {
           f.blocking = false;
           if (!(f.idx === ult.atk && ult.phase === "dash")) f.moving = 0;
           return;
@@ -1198,7 +1225,7 @@
           if (input.right) move += 1;
         }
         f.moving = move;
-        var speed = 345;
+        var speed = 345 * (f.pooT > 0 ? 0.55 : 1); // stuck poo slows movement
         if (move !== 0) {
           f.vx = move * speed;
           f.walkPhase += dt * 11;
@@ -1344,11 +1371,41 @@
           vic.y = lerp(ult.vicFromY, GROUND, gp);
           vic.facing = -dir; atk.facing = dir;
           if (ult.t >= 0.5) {
-            ult.phase = "pull"; ult.t = 0;
+            // Turn around and show them the butt: pants come down next.
+            ult.phase = "pants"; ult.t = 0; ult.wiggleSfx = false;
             ult.vicFromX = vic.x;
             ult.atkFromX = atk.x;
             ult.atkToX = Math.max(178, Math.min(W - 178, atk.x));
-            ult.vicToX = Math.max(40, Math.min(W - 40, ult.atkToX - dir * 148));
+            ult.vicToX = Math.max(40, Math.min(W - 40, ult.atkToX + dir * 148));
+            atk.facing = -dir; vic.facing = -dir;
+            addFloater(atk.x, atk.y - 218, "PANTS DOWN!", "#fde68a", 21);
+            addFloater(vic.x + dir * 26, vic.y - 256, "NOOO!", "#fca5a5", 19);
+            sfx.pantsDown();
+          }
+          return;
+        }
+        if (ult.phase === "pants") {
+          updateFighter(atk, vic, empty, dt);
+          updateFighter(vic, atk, empty, dt);
+          var pp2 = Math.min(1, ult.t / 0.85);
+          var e2 = pp2 * pp2 * (3 - 2 * pp2);
+          atk.x = lerp(ult.atkFromX, ult.atkToX, e2);
+          vic.x = lerp(ult.vicFromX, ult.vicToX, e2);
+          vic.y = GROUND;
+          atk.facing = -dir; vic.facing = -dir; // butt presented to the victim
+          // Pants slide to the ankles over the first half, then the bare
+          // butt wiggles at them (drawn from pantsDrop + phase).
+          var dropP = Math.min(1, ult.t / 0.42);
+          atk.pantsDrop = dropP * dropP * (3 - 2 * dropP);
+          if (!ult.wiggleSfx && ult.t >= 0.45) {
+            ult.wiggleSfx = true;
+            addFloater(atk.x + dir * 30, atk.y - 150, "WIGGLE WIGGLE", "#bef264", 16);
+            sfx.buttWiggle();
+          }
+          if (ult.t >= 0.85) {
+            ult.phase = "pull"; ult.t = 0;
+            ult.vicFromX = vic.x;
+            ult.atkFromX = atk.x;
             ult.leakT = 0.1;
             addFloater(vic.x, vic.y - 218, "UH OH...", "#fde68a", 19);
             sfx.ultPull();
@@ -1363,27 +1420,27 @@
           atk.x = lerp(ult.atkFromX, ult.atkToX, e);
           vic.x = lerp(ult.vicFromX, ult.vicToX, e);
           vic.y = GROUND - Math.sin(e * Math.PI) * 44;
-          vic.facing = dir; atk.facing = dir;
+          vic.facing = -dir; atk.facing = -dir; atk.pantsDrop = 1;
           // Ominous little leaks while the head closes in (slow-mo makes
           // each wisp hang in the air). gasBurst syncs to the guest.
           ult.leakT -= dt;
           if (ult.leakT <= 0) {
             ult.leakT = 0.17;
-            gasBurst(atk.x - dir * 30, atk.y - 58, -dir, 3);
+            gasBurst(atk.x + dir * 30, atk.y - 58, dir, 3);
           }
           if (ult.t >= 0.78) {
             // The blast: head at the butt, opponent launched skyward.
             ult.phase = "fart"; ult.t = 0; ult.gasT = 0;
             atk.x = ult.atkToX;
-            vic.x = atk.x - dir * 88; vic.y = GROUND - 26; vic.facing = dir;
+            vic.x = atk.x + dir * 88; vic.y = GROUND - 26; vic.facing = -dir;
             vic.hp = Math.max(0, vic.hp - ULT_DMG);
             vic.flashT = 0.18; vic.hurtT = 1.15;
             gainEnergy(vic, 10); // consolation energy toward their next ball
-            vic.vx = -dir * 540; vic.vy = -1260; vic.onGround = false;
+            vic.vx = dir * 540; vic.vy = -1260; vic.onGround = false;
             vic.launched = true; vic.bounced = false;
-            vic.spin = 0; vic.spinV = -dir * 11;
+            vic.spin = 0; vic.spinV = dir * 11;
             vic.punchT = 0; vic.kickT = 0; vic.castT = 0; vic.blocking = false;
-            gasBurst(atk.x - dir * 30, atk.y - 58, -dir, 54);
+            gasBurst(atk.x + dir * 30, atk.y - 58, dir, 54);
             burst(vic.x, vic.y - 80, "#fde68a", 18, 300);
             addFloater(vic.x, vic.y - 210, "GAS BLAST -" + ULT_DMG, "#a3e635", 26);
             shake = 9; hitFreeze = 0.09; // shake is amplified by the zoom
@@ -1399,15 +1456,16 @@
           ult.gasT -= dt;
           if (ult.gasT <= 0) {
             ult.gasT = 0.07;
-            gasBurst(atk.x - dir * 30, atk.y - 58, -dir, 7);
+            gasBurst(atk.x + dir * 30, atk.y - 58, dir, 7);
           }
           if (ult.t >= 0.42) { ult.phase = "recover"; ult.t = 0; }
           return;
         }
-        // recover: attacker catches their breath, victim keeps flying
+        // recover: pants back up, victim keeps flying
         updateFighter(atk, vic, empty, dt);
         updateFighter(vic, atk, empty, dt);
-        if (ult.t >= 0.45) { ult = null; atk.moving = 0; }
+        atk.pantsDrop = Math.max(0, 1 - ult.t / 0.4);
+        if (ult.t >= 0.5) { ult = null; atk.moving = 0; atk.pantsDrop = 0; }
       }
 
       /* Slow motion for the head-to-butt moment: time crawls through the
@@ -1417,6 +1475,7 @@
       function ultTimeScale() {
         if (!ult || reduceMotion) return 1;
         if (ult.phase === "grab") return 0.72;
+        if (ult.phase === "pants") return 0.62;
         if (ult.phase === "pull") return 0.58 - 0.26 * Math.min(1, ult.t / 0.78);
         if (ult.phase === "fart") {
           var q = Math.min(1, ult.t / 0.42);
@@ -1436,11 +1495,13 @@
             targetScale = 1.12; tx = (atk.x + vic.x) / 2; ty = GROUND - 112;
           } else if (ult.phase === "grab") {
             targetScale = 1.45; tx = (atk.x + vic.x) / 2; ty = GROUND - 104;
+          } else if (ult.phase === "pants") {
+            targetScale = 1.7; tx = atk.x + dir * 26; ty = GROUND - 84;
           } else if (ult.phase === "pull") {
             var p = Math.min(1, ult.t / 0.78), e = p * p * (3 - 2 * p);
-            targetScale = 1.45 + 0.55 * e; tx = atk.x - dir * 34; ty = GROUND - 82;
+            targetScale = 1.7 + 0.3 * e; tx = atk.x + dir * 34; ty = GROUND - 82;
           } else if (ult.phase === "fart") {
-            targetScale = 2.0; tx = atk.x - dir * 34; ty = GROUND - 82;
+            targetScale = 2.0; tx = atk.x + dir * 34; ty = GROUND - 82;
           } else if (ult.phase === "recover") {
             targetScale = 1.3; tx = (atk.x + vic.x) / 2;
             ty = (atk.y + vic.y) / 2 - 96;
@@ -1498,7 +1559,7 @@
           return;
         }
 
-        var cinematic = ult && (ult.phase === "grab" || ult.phase === "pull" || ult.phase === "fart");
+        var cinematic = ult && (ult.phase === "grab" || ult.phase === "pants" || ult.phase === "pull" || ult.phase === "fart");
         if (!cinematic) timeLeft -= dt;
         if (timeLeft <= 0) {
           timeLeft = 0;
@@ -1535,28 +1596,38 @@
 
       function updateProjectiles(dt) {
         projectiles = projectiles.filter(function (p) {
+          p.vy = (p.vy || 0) + 560 * dt; // gentle arc on the thrown poo
           p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot = (p.rot || 0) + (p.rotV || 0) * dt;
           p.life -= dt;
-          if (Math.random() < 0.85) {
+          if (Math.random() < 0.7) {
             particles.push({ x: p.x - Math.sign(p.vx) * p.r * 0.7, y: p.y + (Math.random() - 0.5) * p.r,
-              vx: -p.vx * 0.12, vy: (Math.random() - 0.5) * 40,
-              life: 0.28, maxLife: 0.28, r: 2 + Math.random() * 3, color: p.color });
+              vx: -p.vx * 0.1, vy: -24 - Math.random() * 30,
+              life: 0.34, maxLife: 0.34, r: 2 + Math.random() * 3,
+              color: Math.random() < 0.4 ? "#84cc16" : p.color });
+          }
+          if (p.y >= GROUND - 12) {
+            burst(p.x, GROUND - 8, "#8a5a2b", 14, 210);
+            addFloater(p.x, GROUND - 46, "SPLAT!", "#e0aa6e", 15);
+            sfx.pooSplat();
+            return false;
           }
           var target = fighters[1 - p.owner];
           var dx = Math.abs(target.x - p.x);
           var bodyTop = target.y - 172, bodyBot = target.y - 8;
           if (state === "fight" && target.hp > 0 && dx < 34 + p.r * 0.55 && p.y > bodyTop && p.y < bodyBot) {
-            applyHit(fighters[p.owner], target, p.dmg, 460, "skill");
+            applyHit(fighters[p.owner], target, p.dmg, 330, "skill");
             return false;
           }
           // Projectiles cancel each other out
           for (var i = 0; i < projectiles.length; i++) {
             var q = projectiles[i];
             if (q !== p && q.owner !== p.owner && Math.abs(q.x - p.x) < p.r + q.r && Math.abs(q.y - p.y) < 40) {
-              burst((p.x + q.x) / 2, p.y, "#fbbf24", 22, 300);
-              addFloater((p.x + q.x) / 2, p.y - 42, "CLASH!", "#fbbf24", 19);
+              burst((p.x + q.x) / 2, p.y, "#8a5a2b", 24, 300);
+              addFloater((p.x + q.x) / 2, p.y - 42, "POO CLASH!", "#e0aa6e", 19);
               q.life = 0; p.life = 0; shake = Math.max(shake, 6);
-              sfx.blastHit();
+              sfx.pooSplat();
               return false;
             }
           }
@@ -1706,6 +1777,62 @@
         ctx.stroke();
       }
 
+      /* Cartoon poop swirl (emoji-style): stacked brown coils with a tip.
+         Used for the thrown projectile, the stuck splat, and the hand. */
+      function drawPoop(x, y, r, rot, face) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (rot) ctx.rotate(rot);
+        ctx.lineWidth = Math.max(1.6, r * 0.09);
+        ctx.strokeStyle = "rgba(43,26,12,0.85)";
+        var coils = [
+          [0, r * 0.42, r, r * 0.58, "#6b4423"],
+          [0, r * 0.02, r * 0.74, r * 0.5, "#7c4a21"],
+          [r * 0.06, -r * 0.36, r * 0.48, r * 0.4, "#8a5a2b"]
+        ];
+        coils.forEach(function (co) {
+          ctx.fillStyle = co[4];
+          ctx.beginPath(); ctx.ellipse(co[0], co[1], co[2], co[3], 0, 0, 6.283);
+          ctx.fill(); ctx.stroke();
+        });
+        // Curled tip
+        ctx.fillStyle = "#96622f";
+        ctx.beginPath();
+        ctx.ellipse(r * 0.22, -r * 0.68, r * 0.26, r * 0.34, 0.55, 0, 6.283);
+        ctx.fill(); ctx.stroke();
+        // Glossy highlights
+        ctx.strokeStyle = "rgba(224,170,110,0.8)";
+        ctx.lineWidth = Math.max(1.4, r * 0.11); ctx.lineCap = "round";
+        ctx.beginPath(); ctx.arc(-r * 0.34, r * 0.34, r * 0.34, 2.6, 3.9); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-r * 0.2, -r * 0.02, r * 0.26, 2.6, 3.9); ctx.stroke();
+        if (face) {
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(-r * 0.26, r * 0.3, r * 0.17, 0, 6.283); ctx.fill();
+          ctx.beginPath(); ctx.arc(r * 0.26, r * 0.3, r * 0.17, 0, 6.283); ctx.fill();
+          ctx.fillStyle = "#2b1a0c";
+          ctx.beginPath(); ctx.arc(-r * 0.26, r * 0.32, r * 0.085, 0, 6.283); ctx.fill();
+          ctx.beginPath(); ctx.arc(r * 0.26, r * 0.32, r * 0.085, 0, 6.283); ctx.fill();
+          ctx.strokeStyle = "#2b1a0c"; ctx.lineWidth = Math.max(1.4, r * 0.09);
+          ctx.beginPath(); ctx.arc(0, r * 0.46, r * 0.24, 0.25, Math.PI - 0.25); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      function drawStink(x, y, t, scale) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(132,204,22,0.9)";
+        ctx.lineWidth = 3 * (scale || 1); ctx.lineCap = "round";
+        [-16, 2, 20].forEach(function (off, li) {
+          var sx = x + off * (scale || 1), sy = y;
+          var wob = Math.sin(t * 9 + li * 2.1) * 5 * (scale || 1);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy + 10 * (scale || 1));
+          ctx.quadraticCurveTo(sx + wob, sy, sx, sy - 10 * (scale || 1));
+          ctx.quadraticCurveTo(sx - wob, sy - 20 * (scale || 1), sx, sy - 30 * (scale || 1));
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
       function drawFighter(f, t) {
         var c = f.colors;
         // Shadow
@@ -1744,13 +1871,21 @@
           ctx.translate((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 3);
         }
         ctx.scale(f.facing, 1);
+        if (ultRole === "atk" && ultPhase === "pants" && ultT < 0.22) {
+          // Quick cartoon spin-turn to present the butt.
+          var flip = -Math.cos(Math.PI * Math.min(1, ultT / 0.22));
+          ctx.scale(Math.abs(flip) < 0.08 ? 0.08 : flip, 1);
+        }
         // Victim bent over: head dragged down toward the attacker's butt.
         if (ultRole === "vic" && ultPhase === "grab") {
           ctx.rotate(0.38 * Math.min(1, ultT / 0.5));
+        } else if (ultRole === "vic" && ultPhase === "pants") {
+          // Recoiling from the revealed butt.
+          ctx.rotate(0.38 - 0.56 * Math.min(1, ultT / 0.4));
         } else if (ultRole === "vic" && ultPhase === "pull") {
           var pullP = Math.min(1, ultT / 0.78);
           var wiggle = pullP > 0.5 ? Math.sin(ultT * 42) * 0.065 : 0;
-          ctx.rotate(0.38 + (1.12 - 0.38) * pullP + wiggle);
+          ctx.rotate(-0.18 + (1.12 + 0.18) * pullP + wiggle);
         }
 
         var bob = f.onGround && f.moving === 0 && f.koT === 0 ? Math.sin(f.idlePhase * 4.2) * 2.4 : 0;
@@ -1761,12 +1896,15 @@
         if (ultRole === "atk") {
           if (ultPhase === "dash") { lean = 17; crouch = 5; }
           else if (ultPhase === "grab") { lean = 11; crouch = 6; }
+          else if (ultPhase === "pants") { lean = 16; crouch = 13; }
           else if (ultPhase === "pull") { lean = 21; crouch = 16; }
           else if (ultPhase === "fart") { lean = 23; crouch = 20; }
-          else if (ultPhase === "recover") { lean = 6; crouch = Math.max(0, 12 * (1 - ultT / 0.45)); }
+          else if (ultPhase === "recover") { lean = 9; crouch = Math.max(0, 12 * (1 - ultT / 0.5)); }
           else if (ultPhase === "miss") { lean = -7; crouch = 9; }
         } else if (ultRole === "vic" && ultPhase === "grab") {
           lean = 15; crouch = 13;
+        } else if (ultRole === "vic" && ultPhase === "pants") {
+          lean = -10; crouch = 6;
         } else if (ultRole === "vic" && ultPhase === "pull") {
           lean = 0; crouch = 0;
         }
@@ -1791,8 +1929,8 @@
           frontFoot = [19 + kickExt * 54, -kickExt * 40];
           frontKnee = [15 + kickExt * 32, -30 - kickExt * 24];
         }
-        if (ultRole === "atk" && (ultPhase === "pull" || ultPhase === "fart")) {
-          // Deep squat, butt presented to the victim's head.
+        if (ultRole === "atk" && (ultPhase === "pants" || ultPhase === "pull" || ultPhase === "fart")) {
+          // Deep squat, butt presented to the victim.
           frontFoot = [31, 0]; frontKnee = [36, -24];
           backFoot = [-31, 0]; backKnee = [-36, -24];
         } else if (ultRole === "atk" && ultPhase === "dash") {
@@ -1800,8 +1938,10 @@
           frontFoot = [22 + stride, stride > 0 ? -7 : 0]; frontKnee = [18 + stride * 0.5, -32];
           backFoot = [-24 - stride, stride < 0 ? -7 : 0]; backKnee = [-14 - stride * 0.5, -32];
         }
-        limb(-4, hipY, backKnee[0], backKnee[1], backFoot[0], backFoot[1] - 4, 15, c.pants);
-        limb(5, hipY, frontKnee[0], frontKnee[1], frontFoot[0], frontFoot[1] - 4, 15, c.pants);
+        var pantsDrop = f.pantsDrop || 0;
+        var legColor = pantsDrop > 0.25 ? c.skin : c.pants;
+        limb(-4, hipY, backKnee[0], backKnee[1], backFoot[0], backFoot[1] - 4, 15, legColor);
+        limb(5, hipY, frontKnee[0], frontKnee[1], frontFoot[0], frontFoot[1] - 4, 15, legColor);
         // Shoes
         ctx.fillStyle = c.bright;
         [frontFoot, backFoot].forEach(function (foot, fi) {
@@ -1818,9 +1958,13 @@
         if (f.hurtT > 0) { backHand = [-24, shoulderY + 4]; backElbow = [-16, shoulderY + 26]; }
         if (ultRole === "atk" && ultPhase === "dash") { backHand = [-30, shoulderY + 12]; backElbow = [-18, shoulderY + 30]; }
         else if (ultRole === "atk" && ultPhase === "grab") { backHand = [54, shoulderY - 8]; backElbow = [30, shoulderY + 18]; }
+        else if (ultRole === "atk" && ultPhase === "pants") { backHand = [-17, hipY + 4 + pantsDrop * 30]; backElbow = [-28, shoulderY + 36]; }
         else if (ultRole === "atk" && (ultPhase === "pull" || ultPhase === "fart")) { backHand = [-50, hipY + 9]; backElbow = [-30, shoulderY + 42]; }
-        else if (ultRole === "atk" && ultPhase === "recover") { backHand = [-26, shoulderY - 38]; backElbow = [-20, shoulderY - 8]; }
-        else if (ultRole === "vic" && (ultPhase === "grab" || ultPhase === "pull")) {
+        else if (ultRole === "atk" && ultPhase === "recover") {
+          if (pantsDrop > 0.15) { backHand = [-19, hipY + 8 + pantsDrop * 34]; backElbow = [-28, shoulderY + 36]; }
+          else { backHand = [-26, shoulderY - 38]; backElbow = [-20, shoulderY - 8]; }
+        }
+        else if (ultRole === "vic" && (ultPhase === "grab" || ultPhase === "pants" || ultPhase === "pull")) {
           backHand = [-28, shoulderY - 26 + Math.cos(ultT * 31) * 9]; backElbow = [-18, shoulderY + 8];
         }
         limb(-2 + lean * 0.4, shoulderY + 4, backElbow[0], backElbow[1], backHand[0], backHand[1], 12.5, c.dark);
@@ -1844,22 +1988,48 @@
         ctx.lineTo(5, hipY + 2);
         ctx.lineTo(-4, hipY + 2);
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = c.dark;
-        ctx.fillRect(-15, hipY - 4, 30, 9);
-        ctx.fillStyle = "#fbbf24";
-        ctx.fillRect(-4, hipY - 3, 9, 7);
+        if ((f.pantsDrop || 0) < 0.4) {
+          ctx.fillStyle = c.dark;
+          ctx.fillRect(-15, hipY - 4, 30, 9);
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillRect(-4, hipY - 3, 9, 7);
+        }
         // Jacket shading stripe
         ctx.fillStyle = "rgba(255,255,255,0.16)";
         ctx.fillRect(12, shoulderY, 5, hipY - shoulderY);
         ctx.restore();
 
-        // Presented butt during the pull / blast (cartoon cheeks, wiggling)
-        if (ultRole === "atk" && (ultPhase === "pull" || ultPhase === "fart")) {
-          var buttWiggle = Math.sin(ultT * 38) * 3.6;
+        // Bare cartoon butt once the pants are down: two simple rounded
+        // skin cheeks, wiggling through the reveal / pull / blast.
+        if (pantsDrop > 0.3) {
+          var cheekS = Math.min(1, (pantsDrop - 0.3) / 0.4);
+          var wiggling = ultRole === "atk" &&
+            (ultPhase === "pants" || ultPhase === "pull" || ultPhase === "fart");
+          var buttWiggle = wiggling ? Math.sin(ultT * 38) * 3.6 : 0;
+          // Skin at the hip below the jacket
+          ctx.fillStyle = c.skin;
+          roundRect(-15, hipY - 5, 30, 19, 8); ctx.fill();
+          ctx.strokeStyle = "rgba(10,12,26,0.55)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(-21, hipY - 3 + buttWiggle, 14 * cheekS, 12 * cheekS, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(-21, hipY + 11 - buttWiggle, 13 * cheekS, 11 * cheekS, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+          // Cheek blush
+          ctx.fillStyle = "rgba(244,114,182,0.45)";
+          ctx.beginPath(); ctx.ellipse(-27, hipY + 3 + buttWiggle * 0.5, 6 * cheekS, 4 * cheekS, 0, 0, 6.283); ctx.fill();
+        }
+        // Pants bunched around the ankles while down (slides with pantsDrop)
+        if (pantsDrop > 0.03) {
+          var bunchY = hipY + 10 + pantsDrop * 36;
           ctx.fillStyle = c.pants;
           ctx.strokeStyle = "rgba(10,12,26,0.6)"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.ellipse(-21, hipY - 3 + buttWiggle, 14, 12, 0, 0, 6.283); ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.ellipse(-21, hipY + 11 - buttWiggle, 13, 11, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, bunchY, 30, 10 + pantsDrop * 3, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = c.dark;
+          ctx.beginPath(); ctx.ellipse(0, bunchY - 5, 29, 5, 0, 0, 6.283); ctx.fill();
+          if (pantsDrop > 0.7) {
+            ctx.fillStyle = c.pants;
+            [frontFoot, backFoot].forEach(function (foot) {
+              ctx.beginPath(); ctx.ellipse(foot[0], foot[1] - 9, 13, 8, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+            });
+          }
         }
 
         // Front arm
@@ -1880,9 +2050,13 @@
         }
         if (ultRole === "atk" && ultPhase === "dash") { frontHand = [-24, shoulderY + 22]; frontElbow = [-6, shoulderY + 38]; }
         else if (ultRole === "atk" && ultPhase === "grab") { frontHand = [62, shoulderY - 22]; frontElbow = [38, shoulderY + 4]; }
+        else if (ultRole === "atk" && ultPhase === "pants") { frontHand = [17, hipY + 6 + pantsDrop * 30]; frontElbow = [28, shoulderY + 38]; }
         else if (ultRole === "atk" && (ultPhase === "pull" || ultPhase === "fart")) { frontHand = [-45, hipY - 7]; frontElbow = [-22, shoulderY + 38]; }
-        else if (ultRole === "atk" && ultPhase === "recover") { frontHand = [28, shoulderY - 40]; frontElbow = [22, shoulderY - 10]; }
-        else if (ultRole === "vic" && (ultPhase === "grab" || ultPhase === "pull")) {
+        else if (ultRole === "atk" && ultPhase === "recover") {
+          if (pantsDrop > 0.15) { frontHand = [19, hipY + 10 + pantsDrop * 34]; frontElbow = [28, shoulderY + 38]; }
+          else { frontHand = [28, shoulderY - 40]; frontElbow = [22, shoulderY - 10]; }
+        }
+        else if (ultRole === "vic" && (ultPhase === "grab" || ultPhase === "pants" || ultPhase === "pull")) {
           frontHand = [30, shoulderY - 34 + Math.sin(ultT * 34) * 10]; frontElbow = [24, shoulderY - 2];
         }
         limb(8 + lean * 0.5, shoulderY + 4, frontElbow[0], frontElbow[1], frontHand[0], frontHand[1], 13, c.main);
@@ -1890,13 +2064,8 @@
         ctx.fillStyle = punching || f.castT > 0 ? c.bright : c.skin;
         ctx.beginPath(); ctx.arc(frontHand[0], frontHand[1], punching ? 10.5 : 8.5, 0, 6.283); ctx.fill();
         if (f.castT > 0) {
-          var charge = 10 + Math.sin(t * 40) * 3;
-          var cg = ctx.createRadialGradient(frontHand[0] + 8, frontHand[1], 1, frontHand[0] + 8, frontHand[1], charge * 2);
-          cg.addColorStop(0, "rgba(255,255,255,0.95)");
-          cg.addColorStop(0.4, c.bright);
-          cg.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = cg;
-          ctx.beginPath(); ctx.arc(frontHand[0] + 8, frontHand[1], charge * 2, 0, 6.283); ctx.fill();
+          // Wind-up: a fresh poo in the throwing hand.
+          drawPoop(frontHand[0] + 9, frontHand[1] - 6, 13, Math.sin(t * 18) * 0.25, true);
         }
 
         // Block shield
@@ -1918,6 +2087,26 @@
 
         drawHead(f, lean, headY, t);
 
+        // Stuck poo: splat on the cheek + chest, stink squiggles, fading
+        // out over the last half-second before it drops off.
+        if (f.pooT > 0) {
+          var pooS = (f.pooScale || 1) * (1 + Math.sin(t * 10 + f.idx * 2) * 0.05);
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, f.pooT / 0.5);
+          // Splat blobs behind the swirl
+          ctx.fillStyle = "rgba(107,68,35,0.9)";
+          [[24, headY + 14, 17], [36, headY + 26, 10], [12, headY + 28, 9]].forEach(function (b) {
+            ctx.beginPath(); ctx.ellipse(b[0], b[1], b[2] * pooS, b[2] * 0.72 * pooS, 0, 0, 6.283); ctx.fill();
+          });
+          drawPoop(25, headY + 12, 16 * pooS, 0.35, true);
+          // Drip down the chest
+          ctx.fillStyle = "rgba(124,74,33,0.9)";
+          ctx.beginPath(); ctx.ellipse(13, shoulderY + 30, 9 * pooS, 13 * pooS, 0.2, 0, 6.283); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(17, shoulderY + 48, 5 * pooS, 8 * pooS, 0, 0, 6.283); ctx.fill();
+          drawStink(16, headY - 34, t, pooS);
+          ctx.restore();
+        }
+
         if (ultRole === "atk" && ultPhase === "dash") {
           ctx.save();
           ctx.strokeStyle = "rgba(163,230,53,0.75)"; ctx.lineCap = "round";
@@ -1930,7 +2119,7 @@
           });
           ctx.restore();
         }
-        if (ultRole === "vic" && ultPhase === "pull") {
+        if (ultRole === "vic" && (ultPhase === "pants" || ultPhase === "pull")) {
           // Green stink squiggles around the trapped head.
           ctx.save();
           ctx.strokeStyle = "rgba(132,204,22,0.9)"; ctx.lineWidth = 3; ctx.lineCap = "round";
@@ -1958,7 +2147,7 @@
         ctx.restore();
 
         // Name tag above head
-        if (f.koT === 0 && !(ultRole === "vic" && (ultPhase === "grab" || ultPhase === "pull"))) {
+        if (f.koT === 0 && !(ultRole === "vic" && (ultPhase === "grab" || ultPhase === "pants" || ultPhase === "pull"))) {
           ctx.save();
           ctx.font = "700 13px 'Chakra Petch', sans-serif";
           var label = (f.idx === 0 ? "P1 · " : "P2 · ") + f.name.toUpperCase() +
@@ -2027,7 +2216,7 @@
           ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
           ctx.beginPath(); ctx.moveTo(hx + 2, hy - 6); ctx.lineTo(hx + 15, hy - 2); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(hx + 20, hy - 7); ctx.lineTo(hx + 30, hy - 4); ctx.stroke();
-          var dizzy = ult && ult.atk !== f.idx && (ult.phase === "grab" || ult.phase === "pull");
+          var dizzy = ult && ult.atk !== f.idx && (ult.phase === "grab" || ult.phase === "pants" || ult.phase === "pull");
           if (dizzy) {
             ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 3;
             [[11, 3], [26, 2]].forEach(function (eye) {
@@ -2070,28 +2259,20 @@
 
       function drawProjectiles(t) {
         projectiles.forEach(function (p) {
+          // Stink trail squiggle behind the flying poo
           ctx.save();
-          var pulse = 1 + Math.sin(t * 26 + p.x * 0.05) * 0.14;
-          var g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r * 2.4 * pulse);
-          g.addColorStop(0, "rgba(255,255,255,0.98)");
-          g.addColorStop(0.28, p.color);
-          g.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.4 * pulse, 0, 6.283); ctx.fill();
-          ctx.fillStyle = "#fff";
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.52 * pulse, 0, 6.283); ctx.fill();
-          // Motion streaks
-          ctx.strokeStyle = p.color;
-          ctx.lineCap = "round";
-          for (var i = -1; i <= 1; i++) {
-            ctx.globalAlpha = 0.55 - Math.abs(i) * 0.16;
-            ctx.lineWidth = 3.4 - Math.abs(i);
-            ctx.beginPath();
-            ctx.moveTo(p.x - Math.sign(p.vx) * p.r * 0.8, p.y + i * p.r * 0.55);
-            ctx.lineTo(p.x - Math.sign(p.vx) * (p.r * 2.6 + Math.abs(i) * -8), p.y + i * p.r * 0.55);
-            ctx.stroke();
+          ctx.strokeStyle = "rgba(132,204,22,0.75)";
+          ctx.lineWidth = 3; ctx.lineCap = "round";
+          var dirS = Math.sign(p.vx) || 1;
+          ctx.beginPath();
+          for (var i = 0; i <= 4; i++) {
+            var tx2 = p.x - dirS * (p.r + i * 13);
+            var ty2 = p.y - 6 + Math.sin(t * 16 + i * 1.7) * 6;
+            if (i === 0) ctx.moveTo(tx2, ty2); else ctx.lineTo(tx2, ty2);
           }
+          ctx.stroke();
           ctx.restore();
+          drawPoop(p.x, p.y, p.r, p.rot || 0, true);
         });
       }
 
@@ -2160,7 +2341,7 @@
           ctx.fillRect(0, H - barH, W, barH);
           if (ult && ult.phase === "fart") {
             var atk = fighters[ult.atk];
-            var bx = W / 2 + (atk.x - ult.dir * 34 - cam.x) * cam.scale;
+            var bx = W / 2 + (atk.x + ult.dir * 34 - cam.x) * cam.scale;
             var by = H / 2 + (GROUND - 82 - cam.y) * cam.scale;
             var fade = 1 - Math.min(1, ult.t / 0.42);
             ctx.save();
@@ -2838,11 +3019,14 @@
               hurtT: Math.round(f.hurtT * 1000) / 1000,
               flashT: Math.round(f.flashT * 1000) / 1000,
               koT: Math.round(f.koT * 1000) / 1000,
-              spin: Math.round(f.spin * 1000) / 1000
+              spin: Math.round(f.spin * 1000) / 1000,
+              pooT: Math.round((f.pooT || 0) * 1000) / 1000, pooScale: f.pooScale || 1,
+              pantsDrop: Math.round((f.pantsDrop || 0) * 1000) / 1000
             };
           }),
           projectiles: projectiles.map(function (pr) {
             return { x: Math.round(pr.x), y: Math.round(pr.y), vx: Math.round(pr.vx),
+              vy: Math.round(pr.vy || 0), rot: Math.round((pr.rot || 0) * 100) / 100,
               owner: pr.owner, r: pr.r, dmg: pr.dmg, color: pr.color };
           })
         });
@@ -2869,10 +3053,12 @@
           f.walkPhase = sf.walkPhase; f.idlePhase = sf.idlePhase;
           f.punchT = sf.punchT; f.kickT = sf.kickT || 0; f.castT = sf.castT; f.hurtT = sf.hurtT;
           f.flashT = sf.flashT; f.koT = sf.koT; f.spin = sf.spin || 0;
+          f.pooT = sf.pooT || 0; f.pooScale = sf.pooScale || 1;
+          f.pantsDrop = sf.pantsDrop || 0;
         });
         projectiles = (msg.projectiles || []).map(function (pr) {
-          return { x: pr.x, y: pr.y, vx: pr.vx, owner: pr.owner, r: pr.r,
-            dmg: pr.dmg, color: pr.color, core: "#ffffff", life: 1 };
+          return { x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy || 0, rot: pr.rot || 0,
+            owner: pr.owner, r: pr.r, dmg: pr.dmg, color: pr.color, core: "#a9743f", life: 1 };
         });
         (msg.events || []).forEach(function (ev) {
           if (ev.k === "sfx" && sfxRaw[ev.name]) sfxRaw[ev.name]();
