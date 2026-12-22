@@ -61,7 +61,7 @@
         repeating-linear-gradient(0deg, transparent 0, transparent 27px, var(--blue-line) 28px, transparent 29px);
       box-shadow: inset 0 0 60px var(--shadow);
     }
-    canvas {
+    #canvas {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -170,6 +170,82 @@
       transform: rotate(.8deg);
     }
     .start-button:active { transform: translate(2px, 2px) rotate(.8deg); box-shadow: 1px 2px 0 var(--accent-dark); }
+    .photo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 2px 0 16px;
+    }
+    .photo-preview {
+      width: 64px;
+      height: 64px;
+      flex: 0 0 64px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      box-shadow: 2px 3px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+      touch-action: none;
+    }
+    .photo-preview.has-photo { cursor: grab; }
+    .photo-preview.has-photo:active { cursor: grabbing; }
+    .photo-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+    .photo-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      border: 2px solid var(--ink);
+      border-radius: 4px 8px 5px 7px;
+      padding: 8px 16px;
+      background: var(--paper);
+      color: var(--ink);
+      font: 600 21px/1 "Caveat", cursive;
+      cursor: pointer;
+      box-shadow: 2px 3px 0 color-mix(in srgb, var(--ink) 25%, transparent);
+      transform: rotate(-.6deg);
+    }
+    .photo-button:active { transform: translate(1px, 2px) rotate(-.6deg); box-shadow: 1px 1px 0 color-mix(in srgb, var(--ink) 25%, transparent); }
+    .photo-button svg { width: 20px; height: 20px; flex: 0 0 auto; }
+    .photo-button:focus-visible, .photo-remove:focus-visible, .photo-zoom:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .photo-hint { font-size: 15px; line-height: 1.1; color: var(--ink-soft); text-align: left; }
+    .photo-remove {
+      border: 0;
+      background: none;
+      padding: 4px 2px;
+      min-height: 32px;
+      color: var(--accent-dark);
+      font: inherit;
+      font-size: 16px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .photo-remove[hidden], .photo-zoom-wrap[hidden] { display: none; }
+    .photo-zoom-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: -6px 0 14px;
+      color: var(--ink-soft);
+      font-size: 16px;
+    }
+    .photo-zoom { flex: 1; accent-color: var(--accent); min-height: 32px; }
+    .drop-hint {
+      position: absolute;
+      inset: 14px;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      border: 3px dashed var(--accent);
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--paper) 82%, transparent);
+      color: var(--ink);
+      font: 700 clamp(30px, 7vw, 44px)/1 "Caveat", cursive;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .15s ease;
+    }
+    .drop-hint.visible { opacity: 1; }
     .stats {
       display: flex;
       justify-content: center;
@@ -200,12 +276,15 @@
       .panel h1 { font-size: 36px; }
       .panel p { margin: 7px auto 11px; font-size: 18px; }
       .stats { margin: 8px 0 12px; }
+      .photo-row { margin-bottom: 10px; }
+      .photo-preview { width: 48px; height: 48px; flex-basis: 48px; }
+      .photo-button { min-height: 42px; font-size: 19px; }
     }
     @media (min-width: 900px) {
       .game-shell { width: min(100%, 980px); margin-inline: auto; border-inline: 1px solid var(--paper-edge); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .panel, .score, .tip { transition: none; }
+      .panel, .score, .tip, .drop-hint { transition: none; }
     }
   </style>
 </head>
@@ -230,14 +309,31 @@
           <path d="M9 42 108 12" opacity=".35"/>
         </svg>
         <h1 id="panel-title">Ready to glide?</h1>
-        <p id="panel-copy">Tap anywhere to lift the plane. Thread the pencil gaps without crumpling.</p>
+        <p id="panel-copy">Tap anywhere to lift the plane. Thread the pencil gaps without crumpling — or add your photo and fly as you!</p>
         <div class="stats" id="stats" hidden>
           <div class="stat"><span id="final-score">0</span><small>score</small></div>
           <div class="stat"><span id="best-score">0</span><small>best this run</small></div>
         </div>
+        <div class="photo-row">
+          <canvas class="photo-preview" id="photo-preview" width="128" height="128" aria-label="Preview of your flying photo. Drag to position it." role="img"></canvas>
+          <div class="photo-controls">
+            <button class="photo-button" id="photo-button" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l2-3h7l2 3H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.5"/></svg>
+              <span id="photo-button-label">Add your photo</span>
+            </button>
+            <span class="photo-hint" id="photo-hint">…or drag a photo onto the page</span>
+            <button class="photo-remove" id="photo-remove" type="button" hidden>Remove photo</button>
+          </div>
+        </div>
+        <div class="photo-zoom-wrap" id="photo-zoom-wrap" hidden>
+          <label for="photo-zoom">Zoom</label>
+          <input class="photo-zoom" id="photo-zoom" type="range" min="1" max="2.5" step="0.01" value="1" aria-label="Zoom your photo" />
+        </div>
+        <input id="photo-input" type="file" accept="image/*" hidden />
         <button class="start-button" id="start" type="button">Fold &amp; fly</button>
       </section>
     </div>
+    <div class="drop-hint" id="drop-hint" aria-hidden="true">Drop your photo here!</div>
     <div class="tip" id="tip">tap · click · space</div>
   </main>
 
@@ -258,6 +354,15 @@
     var statsEl = document.getElementById('stats');
     var tipEl = document.getElementById('tip');
     var soundButton = document.getElementById('sound');
+    var photoButton = document.getElementById('photo-button');
+    var photoButtonLabel = document.getElementById('photo-button-label');
+    var photoInput = document.getElementById('photo-input');
+    var photoPreview = document.getElementById('photo-preview');
+    var photoHint = document.getElementById('photo-hint');
+    var photoRemove = document.getElementById('photo-remove');
+    var photoZoomWrap = document.getElementById('photo-zoom-wrap');
+    var photoZoomInput = document.getElementById('photo-zoom');
+    var dropHint = document.getElementById('drop-hint');
 
     var W = 0, H = 0, dpr = 1;
     var state = 'ready';
@@ -268,6 +373,9 @@
     var colors = {};
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var plane = { x: 0, y: 0, vy: 0, rot: 0 };
+    var photoImg = null, photoUrl = null;
+    var photoPanX = 0, photoPanY = 0, photoZoom = 1;
+    var flapPhase = 0, dragDepth = 0;
 
     function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
     function refreshColors() {
@@ -402,6 +510,7 @@
 
     function update(dt) {
       elapsed += dt;
+      flapPhase += dt * (plane.vy < 0 ? 26 : 13);
       var gravity = Math.max(930, H * 1.23);
       plane.vy += gravity * dt;
       plane.y += plane.vy * dt;
@@ -505,7 +614,161 @@
       ctx.restore();
     }
 
+    function photoCrop() {
+      var side = Math.min(photoImg.naturalWidth, photoImg.naturalHeight) / photoZoom;
+      var maxX = photoImg.naturalWidth - side;
+      var maxY = photoImg.naturalHeight - side;
+      return {
+        sx: maxX / 2 + photoPanX * maxX / 2,
+        sy: maxY / 2 + photoPanY * maxY / 2,
+        side: side
+      };
+    }
+
+    function drawPhotoPreview() {
+      var pctx = photoPreview.getContext('2d');
+      var size = photoPreview.width;
+      pctx.clearRect(0, 0, size, size);
+      if (photoImg) {
+        var c = photoCrop();
+        pctx.save();
+        pctx.beginPath();
+        pctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+        pctx.clip();
+        pctx.drawImage(photoImg, c.sx, c.sy, c.side, c.side, 0, 0, size, size);
+        pctx.restore();
+      } else {
+        // Little paper plane doodle until a photo is added.
+        pctx.save();
+        pctx.translate(size / 2, size / 2);
+        pctx.strokeStyle = colors.ink || '#29343b';
+        pctx.fillStyle = colors.paper || '#f8f4e8';
+        pctx.lineWidth = 4;
+        pctx.lineJoin = 'round';
+        pctx.beginPath();
+        pctx.moveTo(-34, -10); pctx.lineTo(38, 0); pctx.lineTo(-22, 24); pctx.lineTo(-10, 4);
+        pctx.closePath(); pctx.fill(); pctx.stroke();
+        pctx.beginPath(); pctx.moveTo(-10, 4); pctx.lineTo(38, 0); pctx.lineTo(-18, 15); pctx.stroke();
+        pctx.restore();
+      }
+    }
+
+    function setPhoto(file) {
+      if (!file || !/^image\//.test(file.type || '')) {
+        photoHint.textContent = 'That was not a photo — try another one!';
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        if (photoUrl) URL.revokeObjectURL(photoUrl);
+        photoImg = img;
+        photoUrl = url;
+        photoPanX = 0; photoPanY = 0; photoZoom = 1;
+        photoZoomInput.value = '1';
+        photoButtonLabel.textContent = 'Change photo';
+        photoHint.textContent = 'Drag the circle to position your face';
+        photoRemove.hidden = false;
+        photoZoomWrap.hidden = false;
+        photoPreview.classList.add('has-photo');
+        drawPhotoPreview();
+        draw();
+        tone('score');
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        photoHint.textContent = 'Hmm, that photo would not open — try another!';
+      };
+      img.src = url;
+    }
+
+    function clearPhoto() {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      photoImg = null;
+      photoUrl = null;
+      photoPanX = 0; photoPanY = 0; photoZoom = 1;
+      photoZoomInput.value = '1';
+      photoInput.value = '';
+      photoButtonLabel.textContent = 'Add your photo';
+      photoHint.textContent = '…or drag a photo onto the page';
+      photoRemove.hidden = true;
+      photoZoomWrap.hidden = true;
+      photoPreview.classList.remove('has-photo');
+      drawPhotoPreview();
+      draw();
+    }
+
+    function drawWing(side, flap) {
+      // side: -1 = back wing, 1 = front wing; flap: -1..1 wing swing
+      ctx.save();
+      ctx.translate(side * 6, 6);
+      ctx.rotate(side * .35 - flap * .55);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(-16, -14 - flap * 6, -34, -8 - flap * 10);
+      ctx.quadraticCurveTo(-22, 2, -30, 8);
+      ctx.quadraticCurveTo(-14, 10, 0, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.globalAlpha = .45;
+      ctx.beginPath();
+      ctx.moveTo(-4, 2);
+      ctx.quadraticCurveTo(-16, -4, -27, -5 - flap * 6);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPhotoBird() {
+      var r = 24;
+      var flap = reduceMotion ? 0 : Math.sin(flapPhase);
+      ctx.save();
+      ctx.translate(plane.x, plane.y);
+      ctx.rotate(Math.max(-.35, Math.min(.7, plane.rot * .7)));
+      ctx.strokeStyle = colors.ink;
+      ctx.fillStyle = colors.paper;
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(0,0,0,.16)';
+      ctx.shadowBlur = 4; ctx.shadowOffsetY = 3;
+      // Tail feathers peeking out the back.
+      ctx.beginPath();
+      ctx.moveTo(-r + 4, 2); ctx.lineTo(-r - 13, -6); ctx.lineTo(-r - 8, 3);
+      ctx.lineTo(-r - 14, 9); ctx.lineTo(-r + 2, 11);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Back wing, behind the photo.
+      ctx.globalAlpha = .75;
+      drawWing(-1, flap);
+      ctx.globalAlpha = 1;
+      ctx.shadowColor = 'transparent';
+      // The photo, circular-cropped.
+      var c = photoCrop();
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(photoImg, c.sx, c.sy, c.side, c.side, -r, -r, r * 2, r * 2);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      // Little beak at the front edge.
+      ctx.fillStyle = colors.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r - 3, -3); ctx.lineTo(r + 11, 2); ctx.lineTo(r - 3, 7);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Front wing, flapping over the bottom of the circle.
+      ctx.fillStyle = colors.paper;
+      ctx.lineWidth = 2.2;
+      drawWing(1, flap);
+      ctx.restore();
+    }
+
     function drawPlane() {
+      if (photoImg) { drawPhotoBird(); return; }
       ctx.save();
       ctx.translate(plane.x, plane.y);
       ctx.rotate(plane.rot);
@@ -550,9 +813,75 @@
       if (state === 'playing') requestAnimationFrame(loop);
     }
 
+    photoButton.addEventListener('click', function (e) {
+      e.stopPropagation();
+      photoInput.click();
+    });
+    photoInput.addEventListener('change', function () {
+      if (photoInput.files && photoInput.files[0]) setPhoto(photoInput.files[0]);
+      photoInput.value = '';
+    });
+    photoRemove.addEventListener('click', function (e) {
+      e.stopPropagation();
+      clearPhoto();
+    });
+    photoZoomInput.addEventListener('input', function () {
+      photoZoom = parseFloat(photoZoomInput.value) || 1;
+      drawPhotoPreview();
+      draw();
+    });
+    (function () {
+      var dragging = false, lastX = 0, lastY = 0;
+      photoPreview.addEventListener('pointerdown', function (e) {
+        if (!photoImg) return;
+        dragging = true;
+        lastX = e.clientX; lastY = e.clientY;
+        photoPreview.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      photoPreview.addEventListener('pointermove', function (e) {
+        if (!dragging || !photoImg) return;
+        var size = photoPreview.clientWidth || 64;
+        var c = photoCrop();
+        var maxX = photoImg.naturalWidth - c.side;
+        var maxY = photoImg.naturalHeight - c.side;
+        if (maxX > 0) photoPanX -= 2 * ((e.clientX - lastX) / size * c.side) / maxX;
+        if (maxY > 0) photoPanY -= 2 * ((e.clientY - lastY) / size * c.side) / maxY;
+        photoPanX = Math.max(-1, Math.min(1, photoPanX));
+        photoPanY = Math.max(-1, Math.min(1, photoPanY));
+        lastX = e.clientX; lastY = e.clientY;
+        drawPhotoPreview();
+        draw();
+      });
+      function endDrag() { dragging = false; }
+      photoPreview.addEventListener('pointerup', endDrag);
+      photoPreview.addEventListener('pointercancel', endDrag);
+    })();
+    gameEl.addEventListener('dragenter', function (e) {
+      e.preventDefault();
+      dragDepth++;
+      dropHint.classList.add('visible');
+    });
+    gameEl.addEventListener('dragover', function (e) { e.preventDefault(); });
+    gameEl.addEventListener('dragleave', function () {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) dropHint.classList.remove('visible');
+    });
+    gameEl.addEventListener('drop', function (e) {
+      e.preventDefault();
+      dragDepth = 0;
+      dropHint.classList.remove('visible');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        setPhoto(e.dataTransfer.files[0]);
+      }
+    });
+    window.addEventListener('dragover', function (e) { e.preventDefault(); });
+    window.addEventListener('drop', function (e) { e.preventDefault(); });
+
     startButton.addEventListener('click', function (e) { e.stopPropagation(); startGame(); });
     canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); input(e); });
     window.addEventListener('keydown', function (e) {
+      if (e.target === photoZoomInput || e.target === photoButton || e.target === photoRemove || e.target === soundButton) return;
       if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); input(e); }
     });
     soundButton.addEventListener('click', function (e) {
@@ -565,10 +894,11 @@
       if (document.hidden && state === 'playing') endGame();
     });
     window.addEventListener('resize', resize);
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { refreshColors(); draw(); });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { refreshColors(); drawPhotoPreview(); draw(); });
 
     refreshColors();
     resize();
+    drawPhotoPreview();
   })();
   </script>
 </body>
