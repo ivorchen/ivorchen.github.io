@@ -567,7 +567,7 @@
         </div>
       </aside>
     </main>
-    <footer class="version-label" aria-label="Game version">v0.1.3</footer>
+    <footer class="version-label" aria-label="Game version">v0.1.4</footer>
     <div class="sr-live" id="liveRegion" aria-live="polite"></div>
     <script>
     (function () {
@@ -724,11 +724,11 @@
       var remoteHeld = { left: false, right: false, block: false };
       var netEvents = [], lastSnapshotAt = 0, joinTimer = null, hostRetries = 0;
       var joinAttempts = 0, retryTimer = null, joinStartedAt = 0;
-      /* Patient guest join: 6 attempts of 25s each (~2.5 minutes), and
-         never give up before 2 minutes even if attempts burn fast —
+      /* Patient guest join: 12 attempts of 25s each (5 minutes), and
+         never give up before 5 minutes even if attempts burn fast —
          cross-network joins can be slow to land. */
-      var MAX_JOIN_ATTEMPTS = 6;
-      var JOIN_ATTEMPT_MS = 25000, JOIN_MIN_WINDOW_MS = 120000;
+      var MAX_JOIN_ATTEMPTS = 12;
+      var JOIN_ATTEMPT_MS = 25000, JOIN_MIN_WINDOW_MS = 300000;
       /* Connection diagnostics shown in the Online Room panel, kept
          across join attempts (and after a failed join) so a screenshot
          shows exactly where a cross-network join stalled. */
@@ -2787,9 +2787,16 @@
           text = "Connection: " + (transport === "relay" ? "Relay" : "Peer-to-peer");
         } else if (mode === "online" && netRole) {
           var other = netRole === "guest" ? "Host" : "Player 2";
-          var attempt = netRole === "guest" && !guestDisconnected && !roomError && !roomFull
-            ? "Attempt " + Math.min(joinAttempts, MAX_JOIN_ATTEMPTS) + " of " + MAX_JOIN_ATTEMPTS + " \u00b7 "
-            : "";
+          var attempt = "";
+          if (netRole === "guest" && !guestDisconnected && !roomError && !roomFull) {
+            attempt = "Attempt " + Math.min(joinAttempts, MAX_JOIN_ATTEMPTS) + " of " + MAX_JOIN_ATTEMPTS;
+            if (joinStartedAt > 0) {
+              var remainS = Math.max(0, Math.ceil((JOIN_MIN_WINDOW_MS - (Date.now() - joinStartedAt)) / 1000));
+              attempt += " \u00b7 " + Math.floor(remainS / 60) + ":" +
+                (remainS % 60 < 10 ? "0" : "") + (remainS % 60) + " left";
+            }
+            attempt += " \u00b7 ";
+          }
           var last = !relay && diagShowLast ? "Last attempt \u2014 " : "";
           text = last + attempt + "Relay: " + diagRelayState + " \u00b7 " +
             other + " seen on relay: " + (diagPeerSeen ? "yes" : "not yet");
@@ -3525,7 +3532,7 @@
          retry the whole thing, or give up cleanly. */
       function guestJoinAttemptFailed() {
         if (netRole !== "guest" || opponentConnected || roomError || roomFull) return;
-        /* Retry until attempts are spent AND at least ~2 minutes have
+        /* Retry until attempts are spent AND at least ~5 minutes have
            passed — attempts that burned fast don't shorten the window. */
         if (joinAttempts < MAX_JOIN_ATTEMPTS || joinWindowActive()) {
           if (joinAttempts >= MAX_JOIN_ATTEMPTS) joinAttempts = MAX_JOIN_ATTEMPTS - 1;
