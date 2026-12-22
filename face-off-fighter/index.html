@@ -353,6 +353,7 @@
       .room-code b { color: var(--gold); letter-spacing: .14em; }
       .room-meta .btn-ghost { padding: 7px 12px; font-size: 12.5px; min-height: 36px; }
       .room-hint { margin: 11px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+      .room-diag { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: #c7cdf0; font-weight: 600; letter-spacing: .02em; }
       .touch.single { grid-template-columns: minmax(0, 1fr); }
       .touch button.wide { grid-column: 1 / -1; }
       .touch.single .touch-cluster { grid-template-columns: repeat(8, minmax(0, 1fr)); }
@@ -493,6 +494,7 @@
             <button class="btn-ghost" id="leaveRoomBtn" type="button">Leave</button>
           </div>
           <p class="room-hint" id="roomHint">Send this link to your opponent. They open it and enter as Player 2.</p>
+          <p class="room-diag" id="roomDiag"></p>
         </div>
 
         <div class="card" id="card1">
@@ -565,7 +567,7 @@
         </div>
       </aside>
     </main>
-    <footer class="version-label" aria-label="Game version">v0.1.2</footer>
+    <footer class="version-label" aria-label="Game version">v0.1.3</footer>
     <div class="sr-live" id="liveRegion" aria-live="polite"></div>
     <script>
     (function () {
@@ -705,23 +707,32 @@
 
       var state = "ready"; // ready | countdown | fight | roundEnd | matchEnd
       var paused = false, mode = "online"; // online | 2p | cpu
-      /* Online room (host simulates, guest mirrors; PeerJS first, relay fallback) */
+      /* Online room (host simulates, guest mirrors; relay + PeerJS race) */
       var netRole = null; // "host" | "guest" | null
       var localIdx = 0;   // which fighter this browser controls online
       var roomCode = null, peer = null, conn = null;
       var opponentConnected = false, roomError = false, guestDisconnected = false, roomFull = false;
-      /* Relay fallback (dedicated port-443 WebSocket relay): used when
-         the WebRTC data channel never completes (blocked UDP, strict
-         NAT, dead TURN relays). Whichever transport connects first
-         carries the match. */
+      /* Relay (dedicated port-443 WebSocket relay): races PeerJS from
+         the first moment, because the WebRTC data channel often never
+         completes across different home networks (blocked UDP, strict
+         NAT, dead TURN relays) even though it works on the same
+         internet. Whichever transport connects first carries the match. */
       var transport = null; // "peer" | "relay" once the opponent is in
       var relay = null;     // active relay session, see startRelay()
       var roomSecret = null; // relay encryption key, carried in the share link
       var lastHostMsgAt = 0;
       var remoteHeld = { left: false, right: false, block: false };
       var netEvents = [], lastSnapshotAt = 0, joinTimer = null, hostRetries = 0;
-      var joinAttempts = 0, retryTimer = null;
-      var MAX_JOIN_ATTEMPTS = 4; // each attempt races PeerJS against the relay
+      var joinAttempts = 0, retryTimer = null, joinStartedAt = 0;
+      /* Patient guest join: 6 attempts of 25s each (~2.5 minutes), and
+         never give up before 2 minutes even if attempts burn fast —
+         cross-network joins can be slow to land. */
+      var MAX_JOIN_ATTEMPTS = 6;
+      var JOIN_ATTEMPT_MS = 25000, JOIN_MIN_WINDOW_MS = 120000;
+      /* Connection diagnostics shown in the Online Room panel, kept
+         across join attempts (and after a failed join) so a screenshot
+         shows exactly where a cross-network join stalled. */
+      var diagRelayState = "off", diagPeerSeen = false, diagShowLast = false;
       var guestTargets = [null, null], lastSeenAnnounceSeq = 0;
       var photoData = [null, null]; // downsized data URLs, sent to opponent
       var profileTimer = null, pingTimer = null, lastGuestMsgAt = 0;
@@ -2633,7 +2644,7 @@
       });
 
 
-      /* ---------------- Online room (PeerJS + relay fallback) ----------------
+      /* ---------------- Online room (relay + PeerJS race) ----------------
          First visitor hosts: a room code goes into the URL and the link is
          shown for sharing. Whoever opens that link joins as Player 2.
          The host runs the simulation and streams snapshots; the guest
@@ -2700,14 +2711,14 @@
         })(0);
       }
 
-      /* ---------------- Relay fallback (dedicated WSS relay) ----------------
-         WebRTC needs UDP (or a working TURN relay); on networks that block
-         both, Player 2 can never join, and the public MQTT brokers this
-         used before are unreachable from some networks too. So the host
-         also listens on a dedicated port-443 WebSocket relay from the
-         moment the room is created, and the guest falls back to it if the
-         peer connection hasn't landed in ~6s (sooner if PeerJS reports
-         the host unavailable). The relay forwards each string message
+      /* ---------------- Relay (dedicated WSS relay) ----------------
+         WebRTC needs UDP (or a working TURN relay); joining from a
+         different home internet often blocks both, so Player 2 could
+         join on the same internet but never across networks. So the
+         host listens on a dedicated port-443 WebSocket relay from the
+         moment the room is created, and the guest hellos over it
+         IMMEDIATELY on join, racing PeerJS — whichever transport
+         connects first carries the match. The relay forwards each string message
          verbatim to the other side of the room and reports presence:
            {"t":"peer","present":true|false}   other side joined/left
            {"t":"room-full"}                   second guest (close 4001)
@@ -2757,6 +2768,35 @@
         setRoomStatus("Room ready — copy the link and send it to your opponent. Waiting for Player 2 to join…", "wait");
         refreshLobbyUI();
       }
+      function joinWindowActive() {
+        return netRole === "guest" && !opponentConnected && joinStartedAt > 0 &&
+          Date.now() - joinStartedAt < JOIN_MIN_WINDOW_MS;
+      }
+      /* Small diagnostics line in the Online Room panel: transport in
+         use once connected; while waiting/joining, the relay socket
+         state and whether the other player has been seen on the relay. */
+      function updateRoomDiag() {
+        var el = $("roomDiag");
+        if (!el) return;
+        if (relay) {
+          if (relay.state) diagRelayState = relay.state;
+          if (relay.peerSeen || relay.hostPresenceSeen) diagPeerSeen = true;
+        }
+        var text = "";
+        if (mode === "online" && opponentConnected && transport) {
+          text = "Connection: " + (transport === "relay" ? "Relay" : "Peer-to-peer");
+        } else if (mode === "online" && netRole) {
+          var other = netRole === "guest" ? "Host" : "Player 2";
+          var attempt = netRole === "guest" && !guestDisconnected && !roomError && !roomFull
+            ? "Attempt " + Math.min(joinAttempts, MAX_JOIN_ATTEMPTS) + " of " + MAX_JOIN_ATTEMPTS + " \u00b7 "
+            : "";
+          var last = !relay && diagShowLast ? "Last attempt \u2014 " : "";
+          text = last + attempt + "Relay: " + diagRelayState + " \u00b7 " +
+            other + " seen on relay: " + (diagPeerSeen ? "yes" : "not yet");
+        }
+        if (el.textContent !== text) el.textContent = text;
+      }
+      setInterval(updateRoomDiag, 500);
       function startRelay(role, code, helloDelayMs, secret) {
         stopRelay();
         var r = {
@@ -2765,7 +2805,8 @@
           ws: null, connected: false, everConnected: false, failed: false,
           failures: 0, helloTimer: null, reconnectTimer: null,
           connectTimer: null, disconnectTimer: null,
-          peerPresent: false, hostPresenceSeen: false, keyPromise: null,
+          peerPresent: false, hostPresenceSeen: false, peerSeen: false,
+          state: "connecting", keyPromise: null,
           sendQueue: Promise.resolve(), recvQueue: Promise.resolve(),
           helloAt: Date.now() + (helloDelayMs || 0),
           guestSid: null, hostSid: null, stopped: false, roomFull: false
@@ -2781,7 +2822,7 @@
           } catch (e) { r.keyPromise = null; }
         }
         if (!r.keyPromise) {
-          r.failed = true;
+          r.failed = true; r.state = "off";
           relayTotallyUnavailable(r);
           return r;
         }
@@ -2805,8 +2846,9 @@
       }
       function relayConnect(r) {
         if (relay !== r || r.stopped || r.roomFull) return;
+        r.state = (r.everConnected || r.failures > 0) ? "reconnecting" : "connecting";
         if (typeof WebSocket === "undefined") {
-          r.failed = true; relayTotallyUnavailable(r); return;
+          r.failed = true; r.state = "unavailable"; relayTotallyUnavailable(r); return;
         }
         var ws;
         try {
@@ -2840,7 +2882,7 @@
           r.connected = false; r.ws = null;
           if (r.stopped || r.roomFull) return;
           if (ev && ev.code === 4001) { // relay says the room is full
-            r.roomFull = true;
+            r.roomFull = true; r.state = "room full";
             if (r.role === "guest" && !opponentConnected) handleRelayRoomFull(r);
             return;
           }
@@ -2849,6 +2891,7 @@
       }
       function relayScheduleReconnect(r) {
         if (relay !== r || r.stopped || r.roomFull) return;
+        r.state = "reconnecting";
         r.failures++;
         if (!r.everConnected && r.failures >= 4) {
           r.failed = true;
@@ -2872,6 +2915,9 @@
           setRoomStatus("Online play couldn't load (the connection library was blocked). Local 2P and Vs CPU still work.", "err");
           refreshLobbyUI();
         } else if (r.role === "guest" && netRole === "guest") {
+          /* Still inside the patient join window: the relay keeps
+             reconnecting and the join deadline governs giving up. */
+          if (joinWindowActive()) { updateRoomDiag(); return; }
           if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
           roomError = true; guestDisconnected = true;
           setRoomStatus("Online play couldn't load (the connection library was blocked). Create your own room once it loads, or play locally.", "err");
@@ -2880,6 +2926,7 @@
       }
       function relayOnConnect(r) {
         r.connected = true; r.everConnected = true; r.failed = false; r.failures = 0;
+        r.state = "connected";
         if (r.connectTimer) { clearTimeout(r.connectTimer); r.connectTimer = null; }
         if (r.role === "host") {
           // The relay is reachable, so the room is reachable even if an
@@ -2900,15 +2947,15 @@
           startRelayHello(r);
         }
       }
-      /* PeerJS already reported the host unavailable (or its library
-         never loaded): don't wait out the PeerJS-first window. */
+      /* PeerJS reported the host unavailable (or its library never
+         loaded): make sure the relay hello is going out right now. */
       function expediteRelayHello() {
         if (!relay || relay.role !== "guest" || opponentConnected || roomFull) return;
         relay.helloAt = Math.min(relay.helloAt, Date.now());
         if (relay.connected) startRelayHello(relay);
       }
-      /* Guest: say hello (repeatedly, in case the host opens the room
-         after us) once the PeerJS-first window has passed. */
+      /* Guest: say hello immediately and repeatedly (in case the host
+         opens the room after us), racing PeerJS from the first moment. */
       function startRelayHello(r) {
         if (r.helloTimer) clearInterval(r.helloTimer);
         function tick() {
@@ -2917,16 +2964,11 @@
             return;
           }
           if (r.connected && Date.now() >= r.helloAt) relayPublishRaw(r, { t: "hello" });
-          /* Host nowhere to be found: PeerJS says the room id doesn't
-             exist (or its library never loaded) and the relay reports no
-             host present after 8s of helloing. Fail this attempt early
-             instead of waiting out the deadline; the retry re-races
-             PeerJS in case the host is still opening the room. */
-          if (Date.now() - r.helloAt > 8000 && !r.hostPresenceSeen &&
-              (peerUnavailableSeen || peerLibFailed)) {
-            if (r.helloTimer) { clearInterval(r.helloTimer); r.helloTimer = null; }
-            guestJoinAttemptFailed();
-          }
+          /* No early fail just because the host hasn't been seen on the
+             relay yet: if our relay socket is connected, the host may
+             still be opening the room (or reconnecting), so keep
+             helloing until the attempt deadline. The diagnostics line
+             shows "Host seen on relay: not yet" meanwhile. */
         }
         r.helloTimer = setInterval(tick, 1500);
         tick();
@@ -2959,6 +3001,8 @@
         var r = relay;
         relay = null;
         if (!r) return;
+        if (r.state) diagRelayState = r.state;
+        if (r.peerSeen || r.hostPresenceSeen) diagPeerSeen = true;
         r.stopped = true;
         if (r.helloTimer) { clearInterval(r.helloTimer); r.helloTimer = null; }
         if (r.reconnectTimer) { clearTimeout(r.reconnectTimer); r.reconnectTimer = null; }
@@ -3001,7 +3045,7 @@
         if (!env) return;
         if (env.t === "peer") { relayPeerPresence(r, !!env.present); return; }
         if (env.t === "room-full") {
-          r.roomFull = true;
+          r.roomFull = true; r.state = "room full";
           if (r.role === "guest" && !opponentConnected) handleRelayRoomFull(r);
           return;
         }
@@ -3025,11 +3069,10 @@
       }
       function relayPeerPresence(r, present) {
         r.peerPresent = present;
-        if (r.role === "guest") r.hostPresenceSeen = present;
+        if (present) { r.peerSeen = true; if (r.role === "guest") r.hostPresenceSeen = true; }
         if (present) {
           if (r.disconnectTimer) { clearTimeout(r.disconnectTimer); r.disconnectTimer = null; }
-          // Host just walked in and the PeerJS-first window already
-          // passed: hello now instead of on the next tick.
+          // Host just walked in: hello now instead of on the next tick.
           if (r.role === "guest" && !opponentConnected && !roomFull &&
               Date.now() >= r.helloAt) relayPublishRaw(r, { t: "hello" });
           return;
@@ -3057,7 +3100,7 @@
         if (msg.sid === r.sid) return;
         // A decryptable message proves the other side is here, whatever
         // a stale presence report said.
-        r.peerPresent = true;
+        r.peerPresent = true; r.peerSeen = true;
         if (r.role === "guest") r.hostPresenceSeen = true;
         if (r.disconnectTimer) { clearTimeout(r.disconnectTimer); r.disconnectTimer = null; }
         if (r.role === "host") {
@@ -3160,7 +3203,8 @@
           lastGuestRelayStop.code === r.code &&
           Date.now() - lastGuestRelayStop.at < 4000;
         if (ownSocketClosing && netRole === "guest" && roomCode === r.code &&
-            joinAttempts < MAX_JOIN_ATTEMPTS && !roomFull) {
+            (joinAttempts < MAX_JOIN_ATTEMPTS || joinWindowActive()) && !roomFull) {
+          if (joinAttempts >= MAX_JOIN_ATTEMPTS) joinAttempts = MAX_JOIN_ATTEMPTS - 1;
           if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
           if (retryTimer) clearTimeout(retryTimer);
           retryTimer = setTimeout(function () {
@@ -3174,7 +3218,7 @@
         handleRoomFull();
       }
       function handleRoomFull() {
-        roomFull = true;
+        roomFull = true; diagShowLast = true;
         roomError = true; guestDisconnected = false; opponentConnected = false;
         if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
         stopRelay();
@@ -3217,6 +3261,7 @@
         $("copyLinkBtn").disabled = !roomCode;
         $("newRoomBtn").textContent = netRole === "guest" ? "Create my own room" : "New room";
         $("rejoinBtn").hidden = !(netRole === "guest" && guestDisconnected);
+        updateRoomDiag();
         $("roomHint").textContent = netRole === "guest"
           ? "You joined this room, so you are Player 2. Set your name and face photo — the host sees them too — then wait for the host to start."
           : "Send this link to your opponent. They open it and enter as Player 2. You are Player 1 — keep this tab open until they join.";
@@ -3330,6 +3375,7 @@
         teardownPeer();
         netRole = null; roomCode = null; roomSecret = null;
         guestDisconnected = false; roomError = false;
+        diagRelayState = "off"; diagPeerSeen = false; diagShowLast = false; joinStartedAt = 0;
         setRoomUrl(null);
       }
       // Guest creating their own room: their name/photo move to Player 1.
@@ -3365,6 +3411,7 @@
         roomCode = code || genRoomCode();
         guestDisconnected = false; roomError = false; roomFull = false;
         peerLibFailed = false; roomReadyAnnounced = false;
+        diagRelayState = "connecting"; diagPeerSeen = false; diagShowLast = false; joinStartedAt = 0;
         roomSecret = genRoomSecret();
         setRoomUrl(roomCode);
         setRoomStatus("Creating your room…", "wait");
@@ -3417,6 +3464,10 @@
         mode = "online"; netRole = "guest"; localIdx = 1;
         roomCode = code;
         joinAttempts++;
+        if (joinAttempts === 1) {
+          joinStartedAt = Date.now();
+          diagRelayState = "connecting"; diagPeerSeen = false; diagShowLast = false;
+        }
         guestDisconnected = false; roomError = false; roomFull = false;
         peerLibFailed = false; peerUnavailableSeen = false;
         setRoomUrl(roomCode);
@@ -3424,32 +3475,31 @@
           ? "Retrying — joining room " + roomCode + " as Player 2 (attempt " + joinAttempts + " of " + MAX_JOIN_ATTEMPTS + ")…"
           : "Joining room " + roomCode + " as Player 2…", "wait");
         refreshLobbyUI();
-        /* PeerJS gets the first ~6s; if the data channel hasn't opened
-           by then (blocked UDP / dead TURN), the relay hello goes out
-           and whichever transport lands first carries the match. On a
-           retry the relay hellos immediately — PeerJS already had its
-           chance. */
+        /* Relay-first race: hello over the port-443 relay immediately,
+           at the same time as PeerJS starts — no PeerJS-first delay.
+           Same-internet joins land via PeerJS; different-home-internet
+           joins land via the relay. Whichever connects first wins. */
         var peerLibPresent = typeof Peer !== "undefined";
-        startRelay("guest", roomCode,
-          peerLibPresent && joinAttempts <= 1 ? 6000 : 0, roomSecret);
+        startRelay("guest", roomCode, 0, roomSecret);
         var wantRoom = roomCode;
         joinTimer = setTimeout(function () {
           joinTimer = null;
           if (netRole === "guest" && roomCode === wantRoom) guestJoinAttemptFailed();
-        }, 20000);
+        }, JOIN_ATTEMPT_MS);
         if (!peerLibPresent) {
           ensurePeerLib(function (ok) {
             if (netRole !== "guest" || roomCode !== wantRoom || opponentConnected) return;
             if (ok) { startGuestPeer(wantRoom); return; }
             peerLibFailed = true;
             expediteRelayHello();
-            if (relay && relay.failed) {
+            if (relay && relay.failed && !joinWindowActive()) {
               if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
               roomError = true; guestDisconnected = true;
               setRoomStatus("Online play couldn't load (the connection library was blocked). Create your own room once it loads, or play locally.", "err");
               refreshLobbyUI();
             }
-            // else: relay-only join; the deadline above still applies.
+            // else: relay-only join; relay reconnects and the patient
+            // join deadline above still apply.
           });
           return;
         }
@@ -3475,11 +3525,15 @@
          retry the whole thing, or give up cleanly. */
       function guestJoinAttemptFailed() {
         if (netRole !== "guest" || opponentConnected || roomError || roomFull) return;
-        if (joinAttempts < MAX_JOIN_ATTEMPTS) {
+        /* Retry until attempts are spent AND at least ~2 minutes have
+           passed — attempts that burned fast don't shorten the window. */
+        if (joinAttempts < MAX_JOIN_ATTEMPTS || joinWindowActive()) {
+          if (joinAttempts >= MAX_JOIN_ATTEMPTS) joinAttempts = MAX_JOIN_ATTEMPTS - 1;
           joinRoom(roomCode);
           return;
         }
         if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+        diagShowLast = true;
         stopRelay();
         guestDisconnected = true;
         roomError = peerUnavailableSeen;
@@ -3492,10 +3546,11 @@
       function scheduleJoinRetry(reason) {
         if (netRole !== "guest" || opponentConnected || roomFull) return false;
         /* The relay is still trying — a PeerJS hiccup shouldn't restart
-           the attempt and kill a relay handshake in flight. The join
-           deadline (or the relay's own early-fail) governs retries. */
+           the attempt and kill a relay handshake in flight. The patient
+           join deadline governs retries. */
         if (relay && !relay.failed) return true;
-        if (joinAttempts >= MAX_JOIN_ATTEMPTS) return false;
+        if (joinAttempts >= MAX_JOIN_ATTEMPTS && !joinWindowActive()) return false;
+        if (joinAttempts >= MAX_JOIN_ATTEMPTS) joinAttempts = MAX_JOIN_ATTEMPTS - 1;
         var code = roomCode;
         setRoomStatus(reason + " Retrying automatically — keep the host's tab open…", "wait");
         refreshLobbyUI();
@@ -3539,7 +3594,7 @@
         if (netRole === "guest") {
           if (type === "peer-unavailable") {
             peerUnavailableSeen = true;
-            expediteRelayHello(); // relay hello goes out now, not at ~6s
+            expediteRelayHello(); // relay hello is already racing; nudge it
           }
           /* "peer-unavailable" also fires when the host is still registering
              or briefly reconnecting — retry before declaring the room gone. */
