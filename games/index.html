@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Game Board</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fff3d6;
+        --bg-dot: #ffd98a;
+        --ink: #2b1a4d;
+        --muted: #6b5a8a;
+        --card: #ffffff;
+        --card-shadow: rgba(90, 50, 0, .18);
+        --cook-a: #ff8a3d;
+        --cook-b: #ff4e6d;
+        --cook-soft: #fff0e2;
+        --face-a: #6c4cf1;
+        --face-b: #00a8e8;
+        --face-soft: #ece8ff;
+        --play-ink: #ffffff;
+        --tag-bg: rgba(255,255,255,.85);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #17102e;
+          --bg-dot: #2c1f57;
+          --ink: #fdf6ff;
+          --muted: #c4b5e8;
+          --card: #241847;
+          --card-shadow: rgba(0,0,0,.45);
+          --cook-soft: #3a2130;
+          --face-soft: #25204d;
+          --tag-bg: rgba(23,16,46,.75);
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 12% 8%, var(--bg-dot) 0 90px, transparent 91px),
+          radial-gradient(circle at 92% 22%, var(--bg-dot) 0 60px, transparent 61px),
+          radial-gradient(circle at 85% 92%, var(--bg-dot) 0 110px, transparent 111px),
+          var(--bg);
+        padding: 28px 18px calc(36px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      main { max-width: 980px; margin: 0 auto; }
+
+      /* ---------- Header ---------- */
+      .hero { text-align: center; padding: 6px 0 26px; }
+      .lights { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; }
+      .lights i {
+        width: 12px; height: 12px; border-radius: 50%;
+        background: #ffb703;
+        box-shadow: 0 0 0 3px rgba(255,183,3,.25);
+        animation: twinkle 1.2s ease-in-out infinite alternate;
+      }
+      .lights i:nth-child(2n) { background: #ff4e6d; box-shadow: 0 0 0 3px rgba(255,78,109,.25); animation-delay: .3s; }
+      .lights i:nth-child(3n) { background: #00b4d8; box-shadow: 0 0 0 3px rgba(0,180,216,.25); animation-delay: .6s; }
+      .lights i:nth-child(4n) { background: #7bc950; box-shadow: 0 0 0 3px rgba(123,201,80,.25); animation-delay: .9s; }
+      @keyframes twinkle { from { transform: scale(.75); opacity: .65; } to { transform: scale(1.15); opacity: 1; } }
+      h1 {
+        margin: 0;
+        font-size: clamp(2.4rem, 9vw, 4.2rem);
+        font-weight: 900;
+        letter-spacing: -.02em;
+        line-height: 1.02;
+      }
+      h1 .pop { color: var(--cook-b); }
+      h1 .pop2 { color: var(--face-a); }
+      @media (prefers-color-scheme: dark) { h1 .pop2 { color: #a78bfa; } }
+      .hero p {
+        margin: 12px auto 0;
+        max-width: 34rem;
+        font-size: clamp(1.02rem, 4vw, 1.2rem);
+        font-weight: 600;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      /* ---------- Game cards ---------- */
+      .board {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 22px;
+      }
+      @media (min-width: 720px) {
+        .board { grid-template-columns: 1fr 1fr; gap: 26px; }
+      }
+      .game {
+        display: flex;
+        flex-direction: column;
+        text-decoration: none;
+        color: inherit;
+        background: var(--card);
+        border-radius: 32px;
+        overflow: hidden;
+        box-shadow: 0 14px 34px var(--card-shadow), inset 0 0 0 3px rgba(255,255,255,.35);
+        transition: transform .18s ease, box-shadow .18s ease;
+      }
+      .game:hover { transform: translateY(-5px) rotate(-.4deg); }
+      .game:active { transform: scale(.985); }
+      .game:focus-visible { outline: 4px solid var(--face-b); outline-offset: 4px; }
+
+      .stage {
+        position: relative;
+        min-height: 218px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        padding: 28px 16px 22px;
+      }
+      .stage::before, .stage::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255,255,255,.22);
+      }
+      .stage::before { width: 190px; height: 190px; top: -80px; right: -50px; }
+      .stage::after { width: 120px; height: 120px; bottom: -60px; left: -30px; }
+      .cook .stage { background: linear-gradient(140deg, var(--cook-a), var(--cook-b)); }
+      .face .stage { background: linear-gradient(140deg, var(--face-a), var(--face-b)); }
+
+      .tag {
+        position: absolute;
+        top: 16px; left: 16px;
+        z-index: 2;
+        background: var(--tag-bg);
+        color: var(--ink);
+        font-size: .82rem;
+        font-weight: 800;
+        padding: 7px 12px;
+        border-radius: 999px;
+        letter-spacing: .01em;
+      }
+      @media (prefers-color-scheme: dark) { .tag { color: #fdf6ff; } }
+
+      .scene {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 6px;
+        font-size: clamp(3.4rem, 14vw, 4.6rem);
+        line-height: 1;
+        filter: drop-shadow(0 10px 14px rgba(0,0,0,.28));
+      }
+      .scene .big { font-size: 1.45em; animation: bob 2.2s ease-in-out infinite; }
+      .scene .side { animation: bob 2.2s ease-in-out infinite reverse; padding-bottom: .12em; }
+      .face .scene .side { animation-delay: .4s; }
+      @keyframes bob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(2deg); } }
+      .vs {
+        align-self: center;
+        background: #fff;
+        color: var(--face-a);
+        font-size: 1.15rem;
+        font-weight: 900;
+        font-style: italic;
+        padding: 8px 12px;
+        border-radius: 999px;
+        transform: rotate(-6deg);
+        box-shadow: 0 6px 16px rgba(0,0,0,.25);
+      }
+      .swipe-hint {
+        position: relative;
+        z-index: 1;
+        margin-top: 16px;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .swipe-hint span {
+        background: rgba(255,255,255,.92);
+        color: #b23a2e;
+        font-weight: 800;
+        font-size: .9rem;
+        padding: 7px 13px;
+        border-radius: 999px;
+      }
+
+      .body { padding: 22px 24px 26px; display: flex; flex-direction: column; flex: 1; }
+      h2 { margin: 0; font-size: clamp(1.7rem, 6vw, 2.1rem); font-weight: 900; letter-spacing: -.01em; }
+      .how {
+        margin: 9px 0 0;
+        font-size: 1.05rem;
+        line-height: 1.5;
+        font-weight: 550;
+        color: var(--muted);
+        flex: 1;
+      }
+      .how strong { color: var(--ink); }
+      .play {
+        margin-top: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 60px;
+        border-radius: 999px;
+        color: var(--play-ink);
+        font-size: 1.25rem;
+        font-weight: 900;
+        letter-spacing: .01em;
+        box-shadow: 0 8px 20px var(--card-shadow);
+      }
+      .cook .play { background: linear-gradient(90deg, var(--cook-a), var(--cook-b)); }
+      .face .play { background: linear-gradient(90deg, var(--face-a), var(--face-b)); }
+      .play .arrow { transition: transform .18s ease; }
+      .game:hover .play .arrow { transform: translateX(5px); }
+
+      /* ---------- Footer ---------- */
+      .more {
+        margin: 30px auto 0;
+        max-width: 560px;
+        text-align: center;
+        font-weight: 700;
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+      .more .stars { letter-spacing: .35em; font-size: 1.1rem; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .lights i, .scene .big, .scene .side { animation: none; }
+        .game, .play .arrow { transition: none; }
+        .game:hover { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <h1>Pick a <span class="pop">game</span>,<br />let&rsquo;s <span class="pop2">play!</span> 🎮</h1>
+        <p>Two mini games, ready to go. Tap a card and jump straight in — no downloads, just play.</p>
+      </header>
+
+      <section class="board" aria-label="Mini games">
+        <a class="game cook" href="https://ivorchen.github.io/swipe-cook/" aria-label="Play Swipe Cook">
+          <div class="stage">
+            <span class="tag">👩‍🍳 1 player · cooking</span>
+            <div>
+              <div class="scene" aria-hidden="true">
+                <span class="side">🍅</span>
+                <span class="big">🍔</span>
+                <span class="side">🔥</span>
+              </div>
+              <div class="swipe-hint" aria-hidden="true">
+                <span>⬅️ swipe to pick</span>
+                <span>swipe to cook ➡️</span>
+              </div>
+            </div>
+          </div>
+          <div class="body">
+            <h2>Swipe Cook</h2>
+            <p class="how">Pick the <strong>barbecue</strong> or a <strong>plate</strong>, swipe left to grab ingredients, then swipe right to cook up your dish and earn stars.</p>
+            <span class="play">▶ Play now <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="game face" href="https://ivorchen.github.io/face-off-fighter/" aria-label="Play Face-Off">
+          <div class="stage">
+            <span class="tag">🥊 2 players · fighting</span>
+            <div>
+              <div class="scene" aria-hidden="true">
+                <span class="side">😎</span>
+                <span class="vs">VS</span>
+                <span class="side">🤪</span>
+              </div>
+              <div class="swipe-hint" aria-hidden="true">
+                <span style="color:#4c2fd9">📸 your photo = your fighter</span>
+              </div>
+            </div>
+          </div>
+          <div class="body">
+            <h2>Face-Off</h2>
+            <p class="how">Upload a photo to become your fighter&rsquo;s head, share a room link so <strong>Player 2</strong> can join — or battle a friend on one screen, or take on the computer.</p>
+            <span class="play">▶ Play now <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+      </section>
+
+      <p class="more"><span class="stars" aria-hidden="true">⭐⭐⭐</span><br />New mini games will pop up on this board — check back soon!</p>
+    </main>
+  </body>
+</html>
