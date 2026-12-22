@@ -42,6 +42,23 @@
       button:focus-visible, input:focus-visible, label.upload-btn:focus-visible {
         outline: 2px solid var(--gold); outline-offset: 2px;
       }
+      .top-bar {
+        max-width: 1260px; margin: 0 auto 12px;
+        display: flex; align-items: center;
+      }
+      .home-btn {
+        display: inline-flex; align-items: center; gap: 9px;
+        min-height: 52px; padding: 12px 22px;
+        background: linear-gradient(180deg, #fcd34d, #f59e0b);
+        color: #1a1205; text-decoration: none;
+        border-radius: 14px; font-weight: 800; font-size: 18px;
+        letter-spacing: .02em; box-shadow: 0 8px 24px rgba(245,158,11,.35);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .home-btn:hover { filter: brightness(1.07); }
+      .home-btn:active { transform: translateY(1px); }
+      .home-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+      .home-btn svg { width: 24px; height: 24px; flex: none; }
       .wrap {
         max-width: 1260px; margin: 0 auto;
         display: grid; grid-template-columns: minmax(0, 1fr) 322px; gap: 18px;
@@ -391,6 +408,12 @@
     </style>
   </head>
   <body>
+    <div class="top-bar">
+      <a class="home-btn" href="https://ivorchen.github.io/games/" aria-label="Home — back to the game board">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+        <span>Home</span>
+      </a>
+    </div>
     <main class="wrap">
       <section class="stage-card" aria-label="Fighter arena">
         <div class="hud">
@@ -567,7 +590,7 @@
         </div>
       </aside>
     </main>
-    <footer class="version-label" aria-label="Game version">v0.1.4</footer>
+    <footer class="version-label" aria-label="Game version">v0.1.5</footer>
     <div class="sr-live" id="liveRegion" aria-live="polite"></div>
     <script>
     (function () {
