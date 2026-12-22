@@ -402,6 +402,164 @@
         position: absolute; width: 1px; height: 1px;
         overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
       }
+
+      /* ---------- recipe book button ---------- */
+      .book-row { display: flex; justify-content: center; }
+      .book-btn {
+        font-family: inherit;
+        display: inline-flex; align-items: center; gap: 8px;
+        min-height: 46px; padding: 8px 20px;
+        border-radius: 999px;
+        border: 3px solid #e0a800;
+        background: var(--yellow);
+        color: #22304a;
+        font-size: 18px; font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 4px 0 var(--shadow);
+      }
+      .book-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--shadow); }
+      .book-btn:disabled { opacity: .45; cursor: default; transform: none; }
+      .book-count {
+        background: #fff; color: #22304a;
+        border-radius: 999px; padding: 1px 10px;
+        font-size: 15px; font-weight: 700; line-height: 1.4;
+      }
+
+      /* ---------- rainbow food card ---------- */
+      .food-card.rainbow {
+        border: 5px solid transparent;
+        background:
+          linear-gradient(var(--card), var(--card)) padding-box,
+          linear-gradient(135deg, #ef476f, #ff8a3d, #ffc93d, #2ec27e, #118ab2, #7b2ff7, #ef476f) border-box;
+        background-size: auto, 300% 300%;
+        animation: rainbowBorder 2.4s linear infinite;
+        box-shadow: 0 10px 30px rgba(239,71,111,.4), 0 0 0 7px rgba(255,201,61,.3);
+      }
+      @keyframes rainbowBorder {
+        from { background-position: 0 0, 0% 0; }
+        to { background-position: 0 0, 300% 0; }
+      }
+      .rainbow-badge {
+        display: none;
+        font-size: 17px; font-weight: 700; letter-spacing: .5px;
+        color: #22304a; background: #fff;
+        border: 3px solid transparent; border-radius: 999px;
+        background:
+          linear-gradient(#fff, #fff) padding-box,
+          linear-gradient(90deg, #ef476f, #ff8a3d, #ffc93d, #2ec27e, #118ab2, #7b2ff7) border-box;
+        padding: 3px 14px;
+        pointer-events: none;
+      }
+      .food-card.rainbow .rainbow-badge { display: block; animation: rainbowWiggle .6s ease-in-out infinite alternate; }
+      .food-card.rainbow .emoji { animation: rainbowWiggle .6s ease-in-out infinite alternate; filter: drop-shadow(0 4px 10px rgba(123,47,247,.45)); }
+      @keyframes rainbowWiggle { from { transform: rotate(-4deg) scale(1); } to { transform: rotate(4deg) scale(1.07); } }
+      .sparkles { display: none; position: absolute; inset: 0; pointer-events: none; }
+      .food-card.rainbow .sparkles { display: block; }
+      .sparkles span {
+        position: absolute; font-size: 26px; line-height: 1;
+        animation: twinkle .8s ease-in-out infinite alternate;
+      }
+      .sparkles span:nth-child(1) { top: 12px; left: 16px; }
+      .sparkles span:nth-child(2) { top: 34px; right: 14px; animation-delay: .2s; font-size: 20px; }
+      .sparkles span:nth-child(3) { bottom: 20px; left: 20px; animation-delay: .4s; font-size: 20px; }
+      .sparkles span:nth-child(4) { bottom: 12px; right: 20px; animation-delay: .6s; }
+      @keyframes twinkle { from { transform: scale(.6) rotate(-18deg); opacity: .45; } to { transform: scale(1.25) rotate(18deg); opacity: 1; } }
+      .slot .item.rainbow-item { filter: drop-shadow(0 0 7px rgba(255,201,61,.95)) drop-shadow(0 0 3px rgba(239,71,111,.8)); }
+      .done-name.rainbow {
+        background: linear-gradient(90deg, #ef476f, #ff8a3d, #e0a800, #2ec27e, #118ab2, #7b2ff7);
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent; color: transparent;
+      }
+      .done-dish.rainbow { animation: rainbowWiggle .55s ease-in-out infinite alternate; }
+      @media (prefers-reduced-motion: reduce) {
+        .food-card.rainbow, .food-card.rainbow .rainbow-badge, .food-card.rainbow .emoji,
+        .sparkles span, .done-dish.rainbow { animation: none; }
+      }
+
+      /* ---------- recipe book panel ---------- */
+      .book-overlay {
+        position: fixed; inset: 0; z-index: 60;
+        background: rgba(34,48,74,.6);
+        display: grid; place-items: center;
+        padding: 16px 12px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .book-panel {
+        width: min(540px, 100%);
+        max-height: min(88dvh, 760px);
+        display: flex; flex-direction: column;
+        background: var(--card); color: var(--ink);
+        border: 5px solid var(--yellow);
+        border-radius: 28px;
+        box-shadow: 0 18px 44px rgba(0,0,0,.4);
+        overflow: hidden;
+        animation: bookOpen .3s cubic-bezier(.2,1.4,.4,1);
+      }
+      @keyframes bookOpen { from { transform: scale(.88) rotate(-1.5deg); opacity: 0; } to { transform: none; opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .book-panel { animation: none; } }
+      .book-header {
+        display: flex; align-items: flex-start; gap: 10px;
+        padding: 16px 18px 10px;
+      }
+      .book-title { font-size: clamp(25px, 6.5vw, 32px); font-weight: 700; line-height: 1.1; flex: 1; }
+      .book-totals { font-size: 16px; font-weight: 600; color: var(--ink-soft); margin-top: 3px; }
+      .book-close {
+        flex: none; width: 48px; height: 48px;
+        border-radius: 50%; border: 3px solid var(--card-edge);
+        background: var(--bg); color: var(--ink);
+        font-family: inherit; font-size: 22px; font-weight: 700;
+        cursor: pointer; display: grid; place-items: center;
+      }
+      .book-close:active { transform: translateY(2px); }
+      .book-list {
+        overflow-y: auto; -webkit-overflow-scrolling: touch;
+        padding: 6px 16px 14px;
+        display: flex; flex-direction: column; gap: 12px;
+      }
+      .book-empty {
+        text-align: center; padding: 34px 14px 40px;
+        font-size: 20px; font-weight: 600; line-height: 1.45; color: var(--ink-soft);
+      }
+      .book-empty .book-empty-emoji { font-size: 64px; line-height: 1.2; display: block; }
+      .recipe {
+        background: var(--bg);
+        border: 3px solid var(--card-edge);
+        border-radius: 20px;
+        padding: 13px 15px;
+      }
+      .recipe.rainbow {
+        border: 4px solid transparent;
+        background:
+          linear-gradient(var(--bg), var(--bg)) padding-box,
+          linear-gradient(90deg, #ef476f, #ff8a3d, #ffc93d, #2ec27e, #118ab2, #7b2ff7) border-box;
+      }
+      .recipe-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .recipe-dish { font-size: 30px; line-height: 1.15; letter-spacing: 1px; }
+      .recipe-name { font-size: 21px; font-weight: 700; line-height: 1.2; flex: 1 1 160px; }
+      .recipe-stars { font-size: 20px; letter-spacing: 2px; white-space: nowrap; }
+      .recipe-stars .lit { color: #e0a800; }
+      .recipe-stars .dim { color: rgba(140,160,190,.45); }
+      .recipe-meta {
+        display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+        margin: 7px 0 9px; font-size: 15px; font-weight: 600; color: var(--ink-soft);
+      }
+      .recipe-badge {
+        background: var(--card); border: 2px solid var(--card-edge);
+        border-radius: 999px; padding: 2px 11px; color: var(--ink);
+      }
+      .recipe-badge.rainbow-badge-chip {
+        border-color: transparent; color: #22304a;
+        background:
+          linear-gradient(#fff, #fff) padding-box,
+          linear-gradient(90deg, #ef476f, #ffc93d, #2ec27e, #118ab2, #7b2ff7) border-box;
+      }
+      .recipe-ings { display: flex; flex-wrap: wrap; gap: 6px; }
+      .recipe-ing {
+        background: var(--card); border: 2px solid var(--card-edge);
+        border-radius: 999px; padding: 3px 12px;
+        font-size: 16px; font-weight: 600;
+      }
+      .book-footer { padding: 0 16px 16px; }
+      .book-footer .big-btn { width: 100%; background: var(--red); }
     </style>
   </head>
   <body>
@@ -416,6 +574,10 @@
           <div class="score" id="score" title="Dishes cooked">🍽️ 0</div>
           <button class="icon-btn" id="soundBtn" aria-label="Turn sound off">🔊</button>
         </div>
+      </div>
+
+      <div class="book-row">
+        <button class="book-btn" id="bookBtn" aria-haspopup="dialog">📖 Recipe Book <span class="book-count" id="bookCount">0</span></button>
       </div>
 
       <div class="banner" id="banner" aria-live="polite">Pick how you want to cook!</div>
@@ -460,6 +622,8 @@
             <div class="food-card" id="foodCard" role="img" aria-label="Ingredient card. Swipe left to pick it, swipe right to cook.">
               <div class="stamp pick" id="stampPick">PICK! ✓</div>
               <div class="stamp cook" id="stampCook">COOK!</div>
+              <div class="sparkles" aria-hidden="true"><span>✨</span><span>⭐</span><span>⭐</span><span>✨</span></div>
+              <div class="rainbow-badge">🌈 RAINBOW! 🌈</div>
               <div class="emoji" id="foodEmoji">🍗</div>
               <div class="food-name" id="foodName">Chicken</div>
               <div class="food-note" id="foodNote">juicy and yummy!</div>
@@ -488,6 +652,7 @@
           <div class="stars" id="stars" aria-label="Star rating"></div>
           <div class="done-name" id="doneName">Super Barbecue Feast!</div>
           <div class="done-sub" id="doneSub">Yum yum yum!</div>
+          <button class="small-btn" id="doneBookBtn">📖 See it in your Recipe Book!</button>
         </div>
       </section>
 
@@ -507,6 +672,22 @@
       </div>
 
       <p class="sr-only" id="srStatus" aria-live="polite"></p>
+
+      <div class="book-overlay hidden" id="bookOverlay">
+        <div class="book-panel" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+          <div class="book-header">
+            <div>
+              <div class="book-title" id="bookTitle">📖 My Recipe Book</div>
+              <div class="book-totals" id="bookTotals"></div>
+            </div>
+            <button class="book-close" id="bookCloseBtn" aria-label="Close recipe book">✕</button>
+          </div>
+          <div class="book-list" id="bookList"></div>
+          <div class="book-footer">
+            <button class="big-btn" id="bookCloseBtn2">Close the book</button>
+          </div>
+        </div>
+      </div>
     </main>
 
     <script>
@@ -540,7 +721,9 @@
           ]
         };
         var MAX_PICK = 6;
-        var ADJECTIVES = ["Yummy", "Super", "Mega", "Rainbow", "Sizzling", "Golden", "Happy", "Magic"];
+        var ADJECTIVES = ["Yummy", "Super", "Mega", "Tasty", "Sizzling", "Golden", "Happy", "Magic"];
+        var RAINBOW_FOOD = { emoji: "🌈", name: "Rainbow Star", note: "magical rainbow food!", rainbow: true };
+        var BOOK_KEY = "swipeCookRecipeBook.v1";
 
         var $ = function (id) { return document.getElementById(id); };
         var banner = $("banner"), stage = $("stage");
@@ -560,7 +743,10 @@
           flipWindow: false,
           dishes: 0,
           sound: true,
-          busy: false
+          busy: false,
+          current: null,
+          cardsSinceRainbow: 5,
+          recipes: loadRecipes()
         };
 
         /* ---------- decorative flames & steam ---------- */
@@ -603,6 +789,7 @@
         function skipSound() { tone(340, 0.1, "triangle", 0.08); }
         function dingSound() { tone(880, 0.5, "sine", 0.14); tone(1320, 0.6, "sine", 0.1, 0.12); }
         function fanfare() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.28, "triangle", 0.14, i * 0.13); }); }
+        function rainbowSound() { [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, 0.22, "sine", 0.12, i * 0.09); }); }
         function startSizzle() {
           var ctx = ensureAudio(); if (!ctx) return;
           stopSizzle();
@@ -657,12 +844,121 @@
           var html = "";
           for (var i = 0; i < MAX_PICK; i++) {
             if (items[i]) {
-              html += '<div class="slot"><span class="item ' + (itemClass || "") + '">' + items[i].emoji + "</span></div>";
+              html += '<div class="slot"><span class="item ' + (itemClass || "") +
+                (items[i].rainbow ? " rainbow-item" : "") + '">' + items[i].emoji + "</span></div>";
             } else {
               html += '<div class="slot empty"></div>';
             }
           }
           el.innerHTML = html;
+        }
+
+        /* ---------- recipe book (saved on this device) ---------- */
+        function loadRecipes() {
+          try {
+            var raw = window.localStorage.getItem(BOOK_KEY);
+            var list = raw ? JSON.parse(raw) : [];
+            return Array.isArray(list) ? list : [];
+          } catch (e) { return []; }
+        }
+        function saveRecipes() {
+          try { window.localStorage.setItem(BOOK_KEY, JSON.stringify(state.recipes)); } catch (e) {}
+        }
+        function rainbowCount() {
+          return state.recipes.filter(function (r) { return r.rainbow; }).length;
+        }
+        function updateBookUI() {
+          $("bookCount").textContent = state.recipes.length;
+          $("score").textContent = "🍽️ " + state.recipes.length;
+          var n = state.recipes.length, r = rainbowCount();
+          $("bookTotals").textContent = n === 0
+            ? "Every dish you cook goes in here!"
+            : n + (n === 1 ? " recipe" : " recipes") + "  •  " + r + " rainbow 🌈";
+        }
+        function formatWhen(iso) {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return "";
+          return d.toLocaleString(undefined, {
+            weekday: "short", month: "short", day: "numeric",
+            hour: "numeric", minute: "2-digit"
+          });
+        }
+        function renderBook() {
+          updateBookUI();
+          var list = $("bookList");
+          list.innerHTML = "";
+          if (state.recipes.length === 0) {
+            var empty = document.createElement("div");
+            empty.className = "book-empty";
+            empty.innerHTML = '<span class="book-empty-emoji">🍳</span>' +
+              "No recipes yet!<br />Cook your first dish and it will<br />appear in your book. 📖";
+            list.appendChild(empty);
+            return;
+          }
+          state.recipes.forEach(function (r) {
+            var card = document.createElement("div");
+            card.className = "recipe" + (r.rainbow ? " rainbow" : "");
+
+            var top = document.createElement("div");
+            top.className = "recipe-top";
+            var dish = document.createElement("span");
+            dish.className = "recipe-dish";
+            dish.textContent = r.ingredients.map(function (f) { return f.emoji; }).join("");
+            var name = document.createElement("span");
+            name.className = "recipe-name";
+            name.textContent = r.name;
+            var stars = document.createElement("span");
+            stars.className = "recipe-stars";
+            stars.setAttribute("aria-label", r.stars + " out of 5 stars");
+            var lit = document.createElement("span"); lit.className = "lit";
+            lit.textContent = "★★★★★".slice(0, r.stars);
+            var dim = document.createElement("span"); dim.className = "dim";
+            dim.textContent = "★★★★★".slice(0, 5 - r.stars);
+            stars.appendChild(lit); stars.appendChild(dim);
+            top.appendChild(dish); top.appendChild(name); top.appendChild(stars);
+            card.appendChild(top);
+
+            var meta = document.createElement("div");
+            meta.className = "recipe-meta";
+            var modeBadge = document.createElement("span");
+            modeBadge.className = "recipe-badge";
+            modeBadge.textContent = r.mode === "bbq" ? "🔥 Barbecue" : "🍽️ Plate";
+            meta.appendChild(modeBadge);
+            if (r.rainbow) {
+              var rb = document.createElement("span");
+              rb.className = "recipe-badge rainbow-badge-chip";
+              rb.textContent = "🌈 Rainbow dish!";
+              meta.appendChild(rb);
+            }
+            var when = document.createElement("span");
+            when.textContent = formatWhen(r.cookedAt);
+            meta.appendChild(when);
+            card.appendChild(meta);
+
+            var ings = document.createElement("div");
+            ings.className = "recipe-ings";
+            r.ingredients.forEach(function (f) {
+              var chip = document.createElement("span");
+              chip.className = "recipe-ing";
+              chip.textContent = f.emoji + " " + f.name;
+              ings.appendChild(chip);
+            });
+            card.appendChild(ings);
+            list.appendChild(card);
+          });
+        }
+        var bookReturnFocus = null;
+        function openBook() {
+          if (state.cooking) return;
+          bookReturnFocus = document.activeElement;
+          renderBook();
+          $("bookOverlay").classList.remove("hidden");
+          $("bookList").scrollTop = 0;
+          $("bookCloseBtn").focus();
+        }
+        function closeBook() {
+          $("bookOverlay").classList.add("hidden");
+          if (bookReturnFocus && bookReturnFocus.focus) bookReturnFocus.focus();
         }
 
         /* ---------- game flow ---------- */
@@ -673,22 +969,42 @@
           state.picked = [];
           state.flipBonus = false;
           state.busy = false;
+          state.current = drawNextFood();
           showView("pick");
-          showCard(true);
           renderSlots(tray, state.picked);
           updatePickUI();
           setBanner('Swipe <span class="hl-left">◀ left</span> to pick, <span class="hl-right">right ▶</span> to cook!');
+          showCard(true);
           $("srStatus").textContent = (mode === "bbq" ? "Barbecue" : "Plate") + " chosen. Swipe left to pick ingredients, swipe right to cook.";
         }
 
-        function currentFood() { return state.deck[state.deckIndex % state.deck.length]; }
+        function currentFood() { return state.current || state.deck[0]; }
+
+        function drawNextFood() {
+          var since = state.cardsSinceRainbow;
+          var rainbow = since >= 12 || (since >= 3 && Math.random() < 0.18);
+          if (rainbow) {
+            state.cardsSinceRainbow = 0;
+            return RAINBOW_FOOD;
+          }
+          state.cardsSinceRainbow = since + 1;
+          var food = state.deck[state.deckIndex % state.deck.length];
+          state.deckIndex++;
+          return food;
+        }
 
         function showCard(instant) {
           var food = currentFood();
           $("foodEmoji").textContent = food.emoji;
           $("foodName").textContent = food.name;
           $("foodNote").textContent = food.note;
+          foodCard.classList.toggle("rainbow", !!food.rainbow);
           foodCard.setAttribute("aria-label", food.name + ". Swipe left to pick it, swipe right to cook.");
+          if (food.rainbow && state.picked.length < MAX_PICK) {
+            setBanner("🌈 A Rainbow Star appeared! Swipe <span class=\"hl-left\">◀ left</span> to pick the magic!");
+            rainbowSound();
+            $("srStatus").textContent = "A magical Rainbow Star appeared! Swipe left to pick it for a rainbow dish and a bonus star.";
+          }
           stampPick.style.opacity = 0;
           stampCook.style.opacity = 0;
           foodCard.style.transition = "none";
@@ -712,6 +1028,8 @@
             trayLabel.textContent = "Your " + surfaceName() + " is empty — pick something tasty!";
           } else if (n >= MAX_PICK) {
             trayLabel.textContent = "Your " + surfaceName() + " is FULL! Swipe right to cook! ▶";
+          } else if (state.picked.some(function (f) { return f.rainbow; })) {
+            trayLabel.textContent = "🌈 Rainbow Star is on your " + surfaceName() + " — cook it for a bonus star!";
           } else {
             trayLabel.textContent = n + (n === 1 ? " ingredient" : " ingredients") + " on your " + surfaceName() + " — pick more or cook!";
           }
@@ -727,7 +1045,7 @@
           foodCard.style.transform = "translateX(-130%) rotate(-14deg)";
           foodCard.style.opacity = 0;
           state.picked.push(food);
-          state.deckIndex++;
+          state.current = drawNextFood();
           setTimeout(function () {
             renderSlots(tray, state.picked);
             var items = tray.querySelectorAll(".item");
@@ -748,7 +1066,7 @@
           foodCard.style.transition = "transform .25s ease-in, opacity .25s ease";
           foodCard.style.transform = "translateY(60px) scale(.9)";
           foodCard.style.opacity = 0;
-          state.deckIndex++;
+          state.current = drawNextFood();
           setTimeout(function () { showCard(false); state.busy = false; }, 250);
         }
 
@@ -771,7 +1089,12 @@
           steam.classList.toggle("on", state.mode === "plate");
           $("flipPrompt").textContent = "";
           $("flipPrompt").classList.remove("show");
-          setBanner(state.mode === "bbq" ? "Sizzle sizzle! It's cooking on the barbecue!" : "Steam is rising! Your plate is cooking!");
+          $("bookBtn").disabled = true;
+          if (state.picked.some(function (f) { return f.rainbow; })) {
+            setBanner("🌈 Rainbow magic is cooking! Sparkle sparkle!");
+          } else {
+            setBanner(state.mode === "bbq" ? "Sizzle sizzle! It's cooking on the barbecue!" : "Steam is rising! Your plate is cooking!");
+          }
           startSizzle();
 
           var DURATION = 4600;
@@ -828,22 +1151,45 @@
           stopSizzle();
           dingSound();
           fanfare();
-          state.dishes++;
-          $("score").textContent = "🍽️ " + state.dishes;
+          $("bookBtn").disabled = false;
+          var hasRainbow = state.picked.some(function (f) { return f.rainbow; });
 
           var n = state.picked.length;
           var stars = n >= 5 ? 4 : n >= 3 ? 3 : 2;
           if (state.flipBonus) stars = Math.min(5, stars + 1);
+          if (hasRainbow) stars = Math.min(5, stars + 1);
 
           var adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
-          var main = state.picked[0].name;
-          var dishName = state.mode === "bbq"
-            ? adj + " " + main + " Barbecue!"
-            : adj + " " + main + " Plate!";
+          var mainFood = state.picked.filter(function (f) { return !f.rainbow; })[0] || state.picked[0];
+          var dishName;
+          if (hasRainbow && mainFood.rainbow) {
+            dishName = "Rainbow Star " + (state.mode === "bbq" ? "Barbecue!" : "Plate!");
+          } else if (hasRainbow) {
+            dishName = "Rainbow " + mainFood.name + " " + (state.mode === "bbq" ? "Barbecue!" : "Plate!");
+          } else {
+            dishName = adj + " " + mainFood.name + " " + (state.mode === "bbq" ? "Barbecue!" : "Plate!");
+          }
+
+          state.recipes.unshift({
+            name: dishName,
+            mode: state.mode,
+            stars: stars,
+            rainbow: hasRainbow,
+            cookedAt: new Date().toISOString(),
+            ingredients: state.picked.map(function (f) {
+              return { emoji: f.emoji, name: f.name, rainbow: !!f.rainbow };
+            })
+          });
+          saveRecipes();
+          state.dishes = state.recipes.length;
+          updateBookUI();
 
           $("doneDish").textContent = state.picked.map(function (f) { return f.emoji; }).join("");
+          $("doneDish").classList.toggle("rainbow", hasRainbow);
           $("doneName").textContent = dishName;
+          $("doneName").classList.toggle("rainbow", hasRainbow);
           $("doneSub").textContent =
+            (hasRainbow ? "Rainbow bonus star! ✨ " : "") +
             (state.flipBonus ? (state.mode === "bbq" ? "Perfect flip, chef! " : "Perfect stir, chef! ") : "") +
             (stars >= 5 ? "A masterpiece! Yum yum yum!" :
              stars >= 4 ? "So delicious! Great cooking!" :
@@ -861,14 +1207,17 @@
           }
 
           showView("done");
-          setBanner("Ding! Your food is ready!");
-          $("srStatus").textContent = dishName + " You earned " + stars + " stars.";
-          confetti();
+          setBanner(hasRainbow ? "🌈 Ding! A RAINBOW dish is ready! 🌈" : "Ding! Your food is ready!");
+          $("srStatus").textContent = dishName + " You earned " + stars + " stars. Saved in your recipe book.";
+          confetti(hasRainbow);
         }
 
-        function confetti() {
-          var colors = ["#ef476f", "#ff8a3d", "#ffc93d", "#2ec27e", "#118ab2"];
-          for (var i = 0; i < 46; i++) {
+        function confetti(rainbow) {
+          var colors = rainbow
+            ? ["#ef476f", "#ff8a3d", "#ffc93d", "#2ec27e", "#118ab2", "#7b2ff7"]
+            : ["#ef476f", "#ff8a3d", "#ffc93d", "#2ec27e", "#118ab2"];
+          var count = rainbow ? 95 : 46;
+          for (var i = 0; i < count; i++) {
             var piece = document.createElement("div");
             piece.className = "confetti-piece";
             piece.style.background = colors[i % colors.length];
@@ -952,6 +1301,16 @@
           showView("mode");
           setBanner("Pick how you want to cook!");
         });
+        $("bookBtn").addEventListener("click", function () { ensureAudio(); popSound(); openBook(); });
+        $("doneBookBtn").addEventListener("click", function () { popSound(); openBook(); });
+        $("bookCloseBtn").addEventListener("click", closeBook);
+        $("bookCloseBtn2").addEventListener("click", closeBook);
+        $("bookOverlay").addEventListener("click", function (e) {
+          if (e.target === this) closeBook();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && !$("bookOverlay").classList.contains("hidden")) closeBook();
+        });
         $("cookSurfaceWrap").addEventListener("pointerdown", function () { ensureAudio(); tryFlip(); });
         $("cookSurfaceWrap").addEventListener("keydown", function (e) {
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tryFlip(); }
@@ -964,6 +1323,9 @@
             if (state.picked.length > 0) startCooking();
           }
         });
+
+        state.dishes = state.recipes.length;
+        updateBookUI();
       })();
     </script>
   </body>
