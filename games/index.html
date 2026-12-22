@@ -21,6 +21,10 @@
         --face-a: #6c4cf1;
         --face-b: #00a8e8;
         --face-soft: #ece8ff;
+        --leaf-a: #7bc950;
+        --leaf-b: #2e9e5b;
+        --fly-a: #ffb703;
+        --fly-b: #ff7b54;
         --play-ink: #ffffff;
         --tag-bg: rgba(255,255,255,.85);
       }
@@ -127,6 +131,8 @@
       .stage::after { width: 120px; height: 120px; bottom: -60px; left: -30px; }
       .cook .stage { background: linear-gradient(140deg, var(--cook-a), var(--cook-b)); }
       .face .stage { background: linear-gradient(140deg, var(--face-a), var(--face-b)); }
+      .leaf .stage { background: linear-gradient(140deg, var(--leaf-a), var(--leaf-b)); }
+      .fly .stage { background: linear-gradient(140deg, var(--fly-a), var(--fly-b)); }
 
       .tag {
         position: absolute;
@@ -214,6 +220,8 @@
       }
       .cook .play { background: linear-gradient(90deg, var(--cook-a), var(--cook-b)); }
       .face .play { background: linear-gradient(90deg, var(--face-a), var(--face-b)); }
+      .leaf .play { background: linear-gradient(90deg, var(--leaf-a), var(--leaf-b)); }
+      .fly .play { background: linear-gradient(90deg, var(--fly-a), var(--fly-b)); }
       .play .arrow { transition: transform .18s ease; }
       .game:hover .play .arrow { transform: translateX(5px); }
 
@@ -241,7 +249,7 @@
       <header class="hero">
         <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <h1>Pick a <span class="pop">game</span>,<br />let&rsquo;s <span class="pop2">play!</span> 🎮</h1>
-        <p>Two mini games, ready to go. Tap a card and jump straight in — no downloads, just play.</p>
+        <p>Four mini games, ready to go. Tap a card and jump straight in — no downloads, just play.</p>
       </header>
 
       <section class="board" aria-label="Mini games">
@@ -284,6 +292,48 @@
           <div class="body">
             <h2>Face-Off</h2>
             <p class="how">Upload a photo to become your fighter&rsquo;s head, share a room link so <strong>Player 2</strong> can join — or battle a friend on one screen, or take on the computer.</p>
+            <span class="play">▶ Play now <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="game leaf" href="https://ivorchen.github.io/leaf-collector/" aria-label="Play Leaf Collector">
+          <div class="stage">
+            <span class="tag">🍂 1 player · collecting</span>
+            <div>
+              <div class="scene" aria-hidden="true">
+                <span class="side">🍁</span>
+                <span class="big">🧺</span>
+                <span class="side">🍃</span>
+              </div>
+              <div class="swipe-hint" aria-hidden="true">
+                <span style="color:#1e7a43">rake &rsquo;em up, drop &rsquo;em in!</span>
+              </div>
+            </div>
+          </div>
+          <div class="body">
+            <h2>Leaf Collector</h2>
+            <p class="how">Rake up the <strong>falling leaves</strong>, fill your bag, and drop them in the <strong>compost bin</strong> to earn coins and level up.</p>
+            <span class="play">▶ Play now <span class="arrow" aria-hidden="true">→</span></span>
+          </div>
+        </a>
+
+        <a class="game fly" href="https://ivorchen.github.io/one-tap-flying/" aria-label="Play One-Tap Flying">
+          <div class="stage">
+            <span class="tag">✈️ 1 player · flying</span>
+            <div>
+              <div class="scene" aria-hidden="true">
+                <span class="side">☁️</span>
+                <span class="big">🛩️</span>
+                <span class="side">☁️</span>
+              </div>
+              <div class="swipe-hint" aria-hidden="true">
+                <span style="color:#c2501e">👆 tap, tap, tap to fly!</span>
+              </div>
+            </div>
+          </div>
+          <div class="body">
+            <h2>One-Tap Flying</h2>
+            <p class="how"><strong>Tap</strong> to keep your plane in the air and thread through the gaps — <strong>dodge the obstacles</strong> and beat your best score.</p>
             <span class="play">▶ Play now <span class="arrow" aria-hidden="true">→</span></span>
           </div>
         </a>
