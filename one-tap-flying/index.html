@@ -75,7 +75,7 @@
       inset: 0 0 auto;
       z-index: 3;
       display: grid;
-      grid-template-columns: 44px 1fr 44px;
+      grid-template-columns: 1fr auto 1fr;
       align-items: start;
       padding: max(12px, env(safe-area-inset-top)) 14px 0;
       pointer-events: none;
@@ -96,8 +96,32 @@
       transition: opacity .18s ease;
     }
     .score.visible { opacity: 1; }
+    .home {
+      grid-column: 1;
+      justify-self: start;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 48px;
+      padding: 9px 15px 10px;
+      border: 2px solid var(--ink);
+      border-radius: 4px 8px 5px 7px;
+      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      color: var(--ink);
+      font: 700 22px/1 "Caveat", cursive;
+      text-decoration: none;
+      box-shadow: 2px 3px 0 var(--shadow);
+      transform: rotate(-1deg);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .home svg { width: 21px; height: 21px; flex: 0 0 auto; }
+    .home:active { transform: translate(1px, 2px) rotate(-1deg); box-shadow: 1px 1px 0 var(--shadow); }
+    .home:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     .sound {
       grid-column: 3;
+      justify-self: end;
       pointer-events: auto;
       width: 42px;
       height: 42px;
@@ -293,7 +317,10 @@
     <canvas id="canvas" aria-label="Tap or press Space to guide the paper plane through the gaps"></canvas>
 
     <div class="hud" aria-live="polite">
-      <div></div>
+      <a class="home" id="home" href="https://ivorchen.github.io/games/" aria-label="Home — back to the game board">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg>
+        <span>Home</span>
+      </a>
       <div class="score" id="score">0</div>
       <button class="sound" id="sound" type="button" aria-label="Mute sound">
         <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5l4.5 4V5Z"/><path d="M15 9.5a4 4 0 0 1 0 5M17.8 7a7.5 7.5 0 0 1 0 10"/></svg>
@@ -354,6 +381,7 @@
     var statsEl = document.getElementById('stats');
     var tipEl = document.getElementById('tip');
     var soundButton = document.getElementById('sound');
+    var homeButton = document.getElementById('home');
     var photoButton = document.getElementById('photo-button');
     var photoButtonLabel = document.getElementById('photo-button-label');
     var photoInput = document.getElementById('photo-input');
@@ -495,7 +523,7 @@
     }
 
     function input(e) {
-      if (e && e.target === soundButton) return;
+      if (e && (e.target === soundButton || e.target === homeButton)) return;
       if (state === 'ready' || state === 'over') startGame(); else flap();
     }
 
@@ -878,10 +906,11 @@
     window.addEventListener('dragover', function (e) { e.preventDefault(); });
     window.addEventListener('drop', function (e) { e.preventDefault(); });
 
+    homeButton.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     startButton.addEventListener('click', function (e) { e.stopPropagation(); startGame(); });
     canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); input(e); });
     window.addEventListener('keydown', function (e) {
-      if (e.target === photoZoomInput || e.target === photoButton || e.target === photoRemove || e.target === soundButton) return;
+      if (e.target === photoZoomInput || e.target === photoButton || e.target === photoRemove || e.target === soundButton || e.target === homeButton) return;
       if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); input(e); }
     });
     soundButton.addEventListener('click', function (e) {
