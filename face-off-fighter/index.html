@@ -561,11 +561,11 @@
           </div>
           <p class="skill-line"><b style="color:#e0aa6e">Poo Throw</b> — <b>P1: G</b>, <b>P2: .</b> (period), or tap <b>POO</b> on touch. Costs <span class="cost">30 energy</span>: lob a spinning cartoon poo in an arc. On hit it <b>sticks to the opponent for 3 seconds</b> with stink squiggles and slows their movement; blocking still chips HP and leaves a smaller splat stuck for 1.5 seconds.</p>
           <p class="skill-line"><b style="color:#bef264">Ultimate: Gas Blast</b> — <b>P1: J</b>, <b>P2: '</b> (apostrophe), or tap <b>ULT</b> on touch. Energy is collected only by hitting your opponent (punch +12, kick +16, Poo Throw +10) or by blocking their attack (+8, or +12 against Poo Throw) — it does not increase automatically over time, and whiffing or taking an unblocked hit gains nothing. A full bar banks <span class="cost">1 energy ball</span> (green orbs beside the bar, up to 3, kept between rounds). The ultimate spends 1 ball — the ULT button lights up green when you have one: dash in, grab them, turn around with a silly shake, drag their head toward your butt in slow-motion zoom, and fart-blast them into the air for <b>20 HP</b>. Jump or block during the dash to dodge the grab, or punch the dasher to interrupt — the ball is spent either way.</p>
-          <p class="note" id="controlsNote">Online: you control your own fighter with either key set (A/D/W/S/F/G/H/J or the arrow keys with , . / and '), or the touch pad under the arena. The ULT button lights up green when your energy bar is full. Your face photo is sent directly to your opponent&rsquo;s browser so they see your fighter&rsquo;s head.</p>
+          <p class="note" id="controlsNote">Online: you control your own fighter with either key set (A/D/W/S/F/G/H/J or the arrow keys with , . / and '), or the touch pad under the arena. The ULT button lights up green when your energy bar is full. Your face photo is sent to your opponent so they see your fighter&rsquo;s head.</p>
         </div>
       </aside>
     </main>
-    <footer class="version-label" aria-label="Game version">v0.1.0</footer>
+    <footer class="version-label" aria-label="Game version">v0.1.1</footer>
     <div class="sr-live" id="liveRegion" aria-live="polite"></div>
     <script>
     (function () {
@@ -705,15 +705,22 @@
 
       var state = "ready"; // ready | countdown | fight | roundEnd | matchEnd
       var paused = false, mode = "online"; // online | 2p | cpu
-      /* Online room (peer-to-peer; host simulates, guest mirrors) */
+      /* Online room (host simulates, guest mirrors; PeerJS first, relay fallback) */
       var netRole = null; // "host" | "guest" | null
       var localIdx = 0;   // which fighter this browser controls online
       var roomCode = null, peer = null, conn = null;
       var opponentConnected = false, roomError = false, guestDisconnected = false, roomFull = false;
+      /* Relay fallback (MQTT over secure WebSocket): used when the WebRTC
+         data channel never completes (blocked UDP, strict NAT, dead TURN
+         relays). Whichever transport connects first carries the match. */
+      var transport = null; // "peer" | "relay" once the opponent is in
+      var relay = null;     // active relay session, see startRelay()
+      var roomSecret = null; // relay encryption key, carried in the share link
+      var lastHostMsgAt = 0;
       var remoteHeld = { left: false, right: false, block: false };
       var netEvents = [], lastSnapshotAt = 0, joinTimer = null, hostRetries = 0;
       var joinAttempts = 0, retryTimer = null;
-      var MAX_JOIN_ATTEMPTS = 6;
+      var MAX_JOIN_ATTEMPTS = 4; // each attempt races PeerJS against the relay
       var guestTargets = [null, null], lastSeenAnnounceSeq = 0;
       var photoData = [null, null]; // downsized data URLs, sent to opponent
       var profileTimer = null, pingTimer = null, lastGuestMsgAt = 0;
@@ -2401,7 +2408,9 @@
         if (Math.abs(tsTarget - timeScale) < 0.01) timeScale = tsTarget;
         update(dt * timeScale, dt);
         updateCamera(dt);
-        if (netRole === "host" && opponentConnected && ts - lastSnapshotAt > 33) {
+        // ~30 snapshots/s peer-to-peer; ~20/s over the relay broker.
+        if (netRole === "host" && opponentConnected &&
+            ts - lastSnapshotAt > (transport === "relay" ? 50 : 33)) {
           lastSnapshotAt = ts;
           sendSnapshot(false);
         }
@@ -2623,7 +2632,7 @@
       });
 
 
-      /* ---------------- Online room (WebRTC peer-to-peer) ----------------
+      /* ---------------- Online room (PeerJS + relay fallback) ----------------
          First visitor hosts: a room code goes into the URL and the link is
          shown for sharing. Whoever opens that link joins as Player 2.
          The host runs the simulation and streams snapshots; the guest
@@ -2635,7 +2644,10 @@
       }
       function peerIdFor(code) { return "muse-faceoff-v1-" + code.toLowerCase(); }
       var SHARE_BASE = "https://ivorchen.github.io/face-off-fighter/";
-      function shareLinkFor(code) { return SHARE_BASE + "?room=" + encodeURIComponent(code); }
+      function shareLinkFor(code) {
+        return SHARE_BASE + "?room=" + encodeURIComponent(code) +
+          (roomSecret ? "&k=" + encodeURIComponent(roomSecret) : "");
+      }
       /* ICE servers: STUN alone cannot cross symmetric NAT / carrier-grade
          NAT (most phones, many home routers), so without a TURN relay the
          second player simply never connects. PeerJS's TURN relays live at
@@ -2686,13 +2698,455 @@
           document.head.appendChild(s);
         })(0);
       }
+
+      /* ---------------- Relay fallback (MQTT over WSS) ----------------
+         WebRTC needs UDP (or a working TURN relay); on networks that block
+         both, Player 2 can never join. So the host also listens on a
+         public MQTT broker from the moment the room is created, and the
+         guest falls back to it if the peer connection hasn't landed in
+         ~6s. The relay carries the exact same messages (profile,
+         snapshots, inputs, ping, full) as JSON on room-code topics:
+           muse-faceoff-v1/<code>/h2g | /g2h          game messages
+           muse-faceoff-v1/<code>/host/presence       retained, LWT-cleared
+           muse-faceoff-v1/<code>/guest/presence      retained, LWT-cleared
+         Every payload carries the sender's session id (sid) so stale or
+         extra visitors can't inject into a live match. No account or key:
+         these are public brokers, tried in order with failover.
+         Confidentiality: public brokers are world-readable (anyone can
+         wildcard-subscribe), so every relay payload is AES-GCM encrypted
+         with a 128-bit secret that only travels in the share link
+         (?room=CODE&k=SECRET) and is never sent to the broker. The broker
+         sees ciphertext, topic names, and timing — not names, face
+         photos, or game traffic. Without the secret (old link, or no
+         WebCrypto) the relay stays off and only PeerJS is tried; relay
+         messages are never sent in plaintext. */
+      /* EMQX + HiveMQ public brokers (both verified accepting WSS), then
+         Eclipse's broker on port 443 for networks that only let 443 out.
+         (test.mosquitto.org:8081 was dropped: its WSS listener times out
+         and uses a non-public CA, so browsers reject it anyway.) */
+      var RELAY_BROKERS = [
+        "wss://broker.emqx.io:8084/mqtt",
+        "wss://broker.hivemq.com:8884/mqtt",
+        "wss://mqtt.eclipseprojects.io:443/mqtt"
+      ];
+      var peerLibFailed = false, roomReadyAnnounced = false;
+      var peerUnavailableSeen = false, relayBrokerStart = 0;
+      var mqttLibWaiters = null;
+      function ensureMqttLib(done) {
+        if (typeof mqtt !== "undefined" && mqtt.connect) { done(true); return; }
+        if (mqttLibWaiters) { mqttLibWaiters.push(done); return; }
+        mqttLibWaiters = [done];
+        function finish(ok) {
+          var waiters = mqttLibWaiters;
+          mqttLibWaiters = null;
+          waiters.forEach(function (cb) { cb(ok); });
+        }
+        var urls = [
+          "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js",
+          "https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js",
+          "https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"
+        ];
+        (function tryNext(i) {
+          if (typeof mqtt !== "undefined" && mqtt.connect) { finish(true); return; }
+          if (i >= urls.length) { finish(false); return; }
+          var s = document.createElement("script");
+          s.src = urls[i];
+          s.onload = function () { tryNext(i + 1); };
+          s.onerror = function () { tryNext(i + 1); };
+          document.head.appendChild(s);
+        })(0);
+      }
+      function b64Encode(bytes) {
+        var s = "";
+        for (var i = 0; i < bytes.length; i += 8192) {
+          s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+        }
+        return btoa(s);
+      }
+      function b64Decode(str) {
+        var s = atob(str), bytes = new Uint8Array(s.length);
+        for (var i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+        return bytes;
+      }
+      function b64urlEncode(bytes) {
+        return b64Encode(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+      function b64urlDecode(str) {
+        var s = str.replace(/-/g, "+").replace(/_/g, "/");
+        while (s.length % 4) s += "=";
+        return b64Decode(s);
+      }
+      function genRoomSecret() {
+        if (!window.crypto || !crypto.getRandomValues || !crypto.subtle) return null;
+        return b64urlEncode(crypto.getRandomValues(new Uint8Array(16)));
+      }
+      function announceRoomReady(force) {
+        if (netRole !== "host" || opponentConnected || roomError) return;
+        if (roomReadyAnnounced && !force) return;
+        roomReadyAnnounced = true;
+        setRoomStatus("Room ready — copy the link and send it to your opponent. Waiting for Player 2 to join…", "wait");
+        refreshLobbyUI();
+      }
+      function startRelay(role, code, helloDelayMs, secret) {
+        stopRelay();
+        var base = "muse-faceoff-v1/" + String(code).toLowerCase();
+        var r = {
+          role: role, code: code, base: base,
+          sid: Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6),
+          inTopic: base + (role === "host" ? "/g2h" : "/h2g"),
+          outTopic: base + (role === "host" ? "/h2g" : "/g2h"),
+          myPresence: base + (role === "host" ? "/host/presence" : "/guest/presence"),
+          oppPresence: base + (role === "host" ? "/guest/presence" : "/host/presence"),
+          client: null, connected: false, everConnected: false, failed: false,
+          brokerIdx: relayBrokerStart % RELAY_BROKERS.length,
+          failures: 0, helloTimer: null, reconnectTimer: null, presenceTimer: null,
+          hostPresenceSeen: false, keyPromise: null,
+          sendQueue: Promise.resolve(), recvQueue: Promise.resolve(),
+          helloAt: Date.now() + (helloDelayMs || 0),
+          guestSid: null, hostSid: null, stopped: false
+        };
+        relay = r;
+        /* No secret / no WebCrypto: relay stays off (PeerJS only).
+           Payloads are never published unencrypted. */
+        if (secret && window.crypto && crypto.subtle && crypto.getRandomValues) {
+          try {
+            r.keyPromise = crypto.subtle.importKey(
+              "raw", b64urlDecode(secret), { name: "AES-GCM" }, false,
+              ["encrypt", "decrypt"]);
+          } catch (e) { r.keyPromise = null; }
+        }
+        if (!r.keyPromise) {
+          r.failed = true;
+          relayTotallyUnavailable(r);
+          return r;
+        }
+        ensureMqttLib(function (ok) {
+          if (relay !== r || r.stopped) return;
+          if (!ok) { r.failed = true; relayTotallyUnavailable(r); return; }
+          relayConnect(r);
+        });
+        return r;
+      }
+      function relayConnect(r) {
+        if (relay !== r || r.stopped || typeof mqtt === "undefined" || !mqtt.connect) return;
+        var client;
+        try {
+          client = mqtt.connect(RELAY_BROKERS[r.brokerIdx % RELAY_BROKERS.length], {
+            clientId: "faceoff-" + r.role + "-" + r.sid + "-" +
+              Math.random().toString(36).slice(2, 8),
+            clean: true, keepalive: 30, connectTimeout: 4000, reconnectPeriod: 0,
+            will: { topic: r.myPresence, payload: "", qos: 1, retain: true }
+          });
+        } catch (e) { relayScheduleReconnect(r); return; }
+        r.client = client;
+        client.on("connect", function () {
+          if (relay === r && r.client === client) relayOnConnect(r);
+        });
+        client.on("message", function (topic, payload) {
+          if (relay === r && r.client === client) relayOnMessage(r, topic, payload);
+        });
+        client.on("error", function () {
+          // A failed connect may never emit "close"; force it so the
+          // failover below moves on to the next broker.
+          if (relay === r && r.client === client && !r.connected) {
+            try { client.end(true); } catch (e) {}
+          }
+        });
+        client.on("close", function () {
+          if (relay !== r || r.client !== client || r.stopped) return;
+          r.connected = false; r.client = null;
+          relayScheduleReconnect(r);
+        });
+      }
+      function relayScheduleReconnect(r) {
+        if (relay !== r || r.stopped) return;
+        r.failures++;
+        // Before the first connect, rotate brokers quickly; after a live
+        // session, retry the same broker twice before rotating so both
+        // players stay on the broker they met on.
+        if (!r.everConnected || r.failures > 2) {
+          r.brokerIdx = (r.brokerIdx + 1) % RELAY_BROKERS.length;
+        }
+        if (!r.everConnected && r.failures >= RELAY_BROKERS.length) {
+          r.failed = true;
+          relayTotallyUnavailable(r);
+        }
+        if (r.reconnectTimer) clearTimeout(r.reconnectTimer);
+        r.reconnectTimer = setTimeout(function () {
+          r.reconnectTimer = null;
+          if (relay === r && !r.stopped) relayConnect(r);
+        }, r.everConnected ? 1500 : 700);
+      }
+      /* Relay is dead AND PeerJS is unavailable: online play can't work.
+         Either one alone failing is fine — the other carries the room. */
+      function relayTotallyUnavailable(r) {
+        if (!peerLibFailed || opponentConnected) return;
+        if (r.role === "host" && netRole === "host") {
+          roomError = true;
+          setRoomStatus("Online play couldn't load (the connection library was blocked). Local 2P and Vs CPU still work.", "err");
+          refreshLobbyUI();
+        } else if (r.role === "guest" && netRole === "guest") {
+          if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+          roomError = true; guestDisconnected = true;
+          setRoomStatus("Online play couldn't load (the connection library was blocked). Create your own room once it loads, or play locally.", "err");
+          refreshLobbyUI();
+        }
+      }
+      function relayOnConnect(r) {
+        r.connected = true; r.everConnected = true; r.failed = false; r.failures = 0;
+        try {
+          r.client.subscribe([r.inTopic, r.oppPresence], { qos: 1 });
+          r.client.publish(r.myPresence, "1", { qos: 1, retain: true });
+        } catch (e) {}
+        /* Republish presence periodically: a stale Last Will from a
+           previous connection can clear the retained copy after we've
+           reconnected, and late joiners rely on it. */
+        if (r.presenceTimer) clearInterval(r.presenceTimer);
+        r.presenceTimer = setInterval(function () {
+          if (relay !== r || r.stopped || !r.client || !r.connected) return;
+          try {
+            r.client.publish(r.myPresence, "1", { qos: 1, retain: true });
+          } catch (e) {}
+        }, 20000);
+        if (r.role === "host") {
+          announceRoomReady(false);
+          if (opponentConnected && transport === "relay") { sendProfile(); sendSnapshot(true); }
+        } else if (opponentConnected && transport === "relay") {
+          relayPublishRaw(r, { t: "hello" }); // rejoin after a broker reconnect
+        } else if (!opponentConnected && !roomFull) {
+          startRelayHello(r);
+        }
+      }
+      /* Guest: say hello (repeatedly, in case the host opens the room
+         after us) once the PeerJS-first window has passed. */
+      function startRelayHello(r) {
+        if (r.helloTimer) clearInterval(r.helloTimer);
+        function tick() {
+          if (relay !== r || r.stopped || opponentConnected || roomFull) {
+            if (r.helloTimer) { clearInterval(r.helloTimer); r.helloTimer = null; }
+            return;
+          }
+          if (r.connected && Date.now() >= r.helloAt) relayPublishRaw(r, { t: "hello" });
+          /* Host nowhere to be found: PeerJS says the room id doesn't
+             exist (or its library never loaded) and no host presence on
+             this broker after 8s of helloing. Fail this attempt early
+             instead of waiting out the deadline; the retry starts on
+             the next broker in case the host landed there. */
+          if (r.connected && Date.now() - r.helloAt > 8000 && !r.hostPresenceSeen &&
+              (peerUnavailableSeen || peerLibFailed)) {
+            if (r.helloTimer) { clearInterval(r.helloTimer); r.helloTimer = null; }
+            guestJoinAttemptFailed();
+          }
+        }
+        r.helloTimer = setInterval(tick, 1500);
+        tick();
+      }
+      function relayPublishRaw(r, msg) {
+        if (!r || !r.keyPromise) return; // never publish plaintext
+        var out = { sid: r.sid };
+        for (var k in msg) out[k] = msg[k];
+        // Snapshots/pings are frequent and loss-tolerant; everything else
+        // (profile photo, inputs, actions) must not be dropped.
+        var qos = (msg.t === "snapshot" || msg.t === "ping") ? 0 : 1;
+        var plain = new TextEncoder().encode(JSON.stringify(out));
+        // Encrypt-then-publish through a queue so message order survives
+        // the async WebCrypto calls.
+        r.sendQueue = r.sendQueue.then(function () {
+          if (r.stopped || !r.client || !r.connected) return;
+          return r.keyPromise.then(function (key) {
+            var iv = crypto.getRandomValues(new Uint8Array(12));
+            return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, plain)
+              .then(function (ct) {
+                if (r.stopped || !r.client || !r.connected) return;
+                r.client.publish(r.outTopic, JSON.stringify({
+                  iv: b64Encode(iv), ct: b64Encode(new Uint8Array(ct))
+                }), { qos: qos });
+              });
+          });
+        }).catch(function () {});
+      }
+      function relayPublish(msg) { relayPublishRaw(relay, msg); }
+      function stopRelay() {
+        var r = relay;
+        relay = null;
+        if (!r) return;
+        r.stopped = true;
+        if (r.helloTimer) { clearInterval(r.helloTimer); r.helloTimer = null; }
+        if (r.reconnectTimer) { clearTimeout(r.reconnectTimer); r.reconnectTimer = null; }
+        if (r.presenceTimer) { clearInterval(r.presenceTimer); r.presenceTimer = null; }
+        var client = r.client;
+        r.client = null; r.connected = false;
+        if (!client) return;
+        var byeSent = Promise.resolve();
+        try {
+          if (client.connected) {
+            client.publish(r.myPresence, "", { qos: 1, retain: true });
+            if (r.keyPromise) {
+              // Encrypted bye, flushed before the client ends. If it is
+              // lost anyway, the cleared presence + silence still tell
+              // the opponent we left.
+              var plain = new TextEncoder().encode(
+                JSON.stringify({ t: "bye", sid: r.sid }));
+              byeSent = r.keyPromise.then(function (key) {
+                var iv = crypto.getRandomValues(new Uint8Array(12));
+                return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, plain)
+                  .then(function (ct) {
+                    client.publish(r.outTopic, JSON.stringify({
+                      iv: b64Encode(iv), ct: b64Encode(new Uint8Array(ct))
+                    }), { qos: 1 });
+                  });
+              }).catch(function () {});
+            }
+          }
+        } catch (e) {}
+        byeSent.then(function () { try { client.end(false); } catch (e) {} });
+        setTimeout(function () { try { client.end(true); } catch (e) {} }, 900);
+      }
+      function relayOnMessage(r, topic, payload) {
+        if (relay !== r || r.stopped) return;
+        var text = payload ? payload.toString() : "";
+        if (topic === r.oppPresence) {
+          if (text && r.role === "guest") r.hostPresenceSeen = true;
+          // Presence cleared: opponent left, or their Last Will fired.
+          // Only act if their game messages have also gone quiet, so a
+          // stale Will from a reconnected session can't end a live match.
+          if (!text && transport === "relay" && opponentConnected) {
+            if (r.role === "host" && Date.now() - lastGuestMsgAt > 4000) relayOpponentLeft();
+            if (r.role === "guest" && Date.now() - lastHostMsgAt > 4000) relayHostLeft();
+          }
+          return;
+        }
+        if (topic !== r.inTopic || !text) return;
+        var env;
+        try { env = JSON.parse(text); } catch (e) { return; }
+        if (!env || typeof env.iv !== "string" || typeof env.ct !== "string" ||
+            !r.keyPromise) return;
+        // Decrypt through a queue so order survives async WebCrypto.
+        // Anything that doesn't decrypt under the room secret (wrong
+        // link, tampering, a stranger on the topic) is ignored.
+        r.recvQueue = r.recvQueue.then(function () {
+          return r.keyPromise.then(function (key) {
+            return crypto.subtle.decrypt(
+              { name: "AES-GCM", iv: b64Decode(env.iv) }, key, b64Decode(env.ct));
+          }).then(function (plain) {
+            if (relay !== r || r.stopped) return;
+            var msg;
+            try { msg = JSON.parse(new TextDecoder().decode(plain)); }
+            catch (e) { return; }
+            routeRelayMessage(r, msg);
+          });
+        }).catch(function () {});
+      }
+      function routeRelayMessage(r, msg) {
+        if (!msg || typeof msg.t !== "string" || typeof msg.sid !== "string") return;
+        if (msg.sid === r.sid) return;
+        if (r.role === "host") {
+          if (msg.t === "hello") { acceptRelayGuest(r, msg.sid); return; }
+          if (transport !== "relay" || msg.sid !== r.guestSid) return;
+          lastGuestMsgAt = Date.now();
+          if (msg.t === "bye") { relayOpponentLeft(); return; }
+          handleMessage(msg);
+        } else {
+          if (msg.t === "welcome" || msg.t === "full") {
+            if (msg.to !== r.sid) return;
+            lastHostMsgAt = Date.now();
+            if (msg.t === "full") { handleRoomFull(); return; }
+            if (!opponentConnected) guestRelayConnected(r, msg.sid);
+            else if (transport === "relay") {
+              r.hostSid = msg.sid; sendProfile(); sendGuestInput();
+            }
+            return;
+          }
+          if (transport !== "relay" || (r.hostSid && msg.sid !== r.hostSid)) return;
+          lastHostMsgAt = Date.now();
+          if (msg.t === "bye") { relayHostLeft(); return; }
+          handleMessage(msg);
+        }
+      }
+      function startGuestPing() {
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = setInterval(function () { sendMsg({ t: "ping" }); }, 2500);
+      }
+      function startHostPing() {
+        // Relay only: the guest has no connection-close event to watch,
+        // so the host heartbeats and the guest watches for silence.
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = setInterval(function () { sendMsg({ t: "ping" }); }, 2500);
+      }
+      function acceptRelayGuest(r, sid) {
+        if (opponentConnected && !(transport === "relay" && r.guestSid === sid)) {
+          relayPublishRaw(r, { t: "full", to: sid }); // room already has two players
+          return;
+        }
+        var rehello = opponentConnected; // same guest re-helloing after a reconnect
+        r.guestSid = sid;
+        opponentConnected = true; roomError = false; transport = "relay";
+        lastGuestMsgAt = Date.now();
+        relayPublishRaw(r, { t: "welcome", to: sid });
+        startHostPing();
+        if (!rehello) {
+          setRoomStatus(state === "fight" || state === "countdown"
+            ? "Player 2 rejoined — press Resume to continue the fight."
+            : "Player 2 joined! Press Start fight when you're both ready.", "ok");
+        }
+        sendProfile();
+        sendSnapshot(true);
+        refreshLobbyUI();
+      }
+      function guestRelayConnected(r, hostSid) {
+        r.hostSid = hostSid;
+        opponentConnected = true; guestDisconnected = false; roomError = false;
+        transport = "relay";
+        lastHostMsgAt = Date.now();
+        if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+        if (r.helloTimer) { clearInterval(r.helloTimer); r.helloTimer = null; }
+        // PeerJS lost the race; close it so only the relay carries the match.
+        if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+        if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+        startGuestPing();
+        setRoomStatus("Connected! You're Player 2. Set your face photo — the host starts the fight.", "ok");
+        sendProfile();
+        sendGuestInput();
+        refreshLobbyUI();
+      }
+      function relayOpponentLeft() {
+        if (netRole !== "host" || !opponentConnected) return;
+        opponentConnected = false; transport = null;
+        if (relay) relay.guestSid = null;
+        if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        remoteHeld = { left: false, right: false, block: false };
+        if (state === "fight" || state === "countdown") { paused = true; syncPauseBtn(); }
+        setRoomStatus("Player 2 disconnected. The fight is paused — the same room link works if they rejoin.", "err");
+        refreshLobbyUI();
+        // Relay keeps listening: the same link rejoins without host action.
+      }
+      function relayHostLeft() {
+        if (netRole !== "guest" || !opponentConnected) return;
+        opponentConnected = false; transport = null;
+        if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        stopRelay();
+        guestDisconnected = true;
+        if (state === "fight" || state === "countdown") announce("HOST LEFT", "Connection lost");
+        setRoomStatus("Disconnected from the host. Tap Rejoin, or create your own room.", "err");
+        refreshLobbyUI();
+      }
+      function handleRoomFull() {
+        roomFull = true;
+        roomError = true; guestDisconnected = false; opponentConnected = false;
+        if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+        stopRelay();
+        setRoomStatus("That room already has two players. Create your own room below and share its link instead.", "err");
+        refreshLobbyUI();
+      }
       function setRoomUrl(code) {
         // Keep ?room=CODE in the address bar so a refreshed host/guest
         // lands back in the same room. The shared link is built from the
         // hosted game address (shareLinkFor), never this page's address.
         try {
           window.history.replaceState(null, "",
-            code ? "?room=" + encodeURIComponent(code) : window.location.pathname);
+            code ? "?room=" + encodeURIComponent(code) +
+              (roomSecret ? "&k=" + encodeURIComponent(roomSecret) : "")
+              : window.location.pathname);
         } catch (e) { /* sandboxed frame may refuse; code field still works */ }
       }
       function setRoomStatus(text, kind) {
@@ -2702,6 +3156,7 @@
       }
       function queueNetEvent(ev) { if (netEvents.length < 80) netEvents.push(ev); }
       function sendMsg(msg) {
+        if (transport === "relay") { relayPublish(msg); return; }
         if (conn && conn.open) { try { conn.send(msg); } catch (e) {} }
       }
       function sendProfile() {
@@ -2747,7 +3202,7 @@
         $("keysP2").style.opacity = mode === "online" && localIdx === 0 ? "0.45" : "";
         $("controlsNote").textContent =
           mode === "online"
-            ? "Online: you control your own fighter with either key set (A/D/W/S/F/G/H/J or the arrow keys with , . / and '), or the touch pad under the arena. ULT lights up green when you have banked an energy ball. Your face photo is sent directly to your opponent's browser so they see your fighter's head."
+            ? "Online: you control your own fighter with either key set (A/D/W/S/F/G/H/J or the arrow keys with , . / and '), or the touch pad under the arena. ULT lights up green when you have banked an energy ball. Your face photo is sent to your opponent so they see your fighter's head."
             : mode === "cpu"
               ? "You are Player 1 (A/D/W/S/F/G/H/J, or the touch pad). The CPU controls Player 2 and will Gas Blast you once it banks an energy ball — jump or block the dash to dodge. Photos stay in this browser session."
               : "Both players share one keyboard (P1 ultimate: J, P2 ultimate: '), or use the two touch pads under the arena. Hit your opponent or block their attacks to collect energy and bank an energy ball; ULT spends one. Energy never increases on its own. Photos stay in this browser session.";
@@ -2820,6 +3275,8 @@
         if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
         if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
         if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        stopRelay();
+        transport = null;
         if (conn) { try { conn.close(); } catch (e) {} conn = null; }
         if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
         opponentConnected = false;
@@ -2828,7 +3285,7 @@
       }
       function leaveRoom() {
         teardownPeer();
-        netRole = null; roomCode = null;
+        netRole = null; roomCode = null; roomSecret = null;
         guestDisconnected = false; roomError = false;
         setRoomUrl(null);
       }
@@ -2864,29 +3321,41 @@
         mode = "online"; netRole = "host"; localIdx = 0;
         roomCode = code || genRoomCode();
         guestDisconnected = false; roomError = false; roomFull = false;
+        peerLibFailed = false; roomReadyAnnounced = false; relayBrokerStart = 0;
+        roomSecret = genRoomSecret();
         setRoomUrl(roomCode);
         setRoomStatus("Creating your room…", "wait");
         refreshLobbyUI();
+        /* Relay listens from room creation, so a guest whose WebRTC path
+           is blocked can still walk in. Either transport can carry the
+           room on its own if the other's library was blocked. */
+        startRelay("host", roomCode, 0, roomSecret);
         if (typeof Peer === "undefined") {
           var wantCode = roomCode;
-          setRoomStatus("Loading the connection library…", "wait");
           ensurePeerLib(function (ok) {
             if (netRole !== "host" || roomCode !== wantCode) return;
-            if (ok) { createRoom(wantCode); return; }
-            roomError = true;
-            setRoomStatus("Online play couldn't load (the connection library was blocked). Local 2P and Vs CPU still work.", "err");
-            refreshLobbyUI();
+            if (ok) { startHostPeer(wantCode); return; }
+            peerLibFailed = true;
+            if (relay && relay.failed) {
+              roomError = true;
+              setRoomStatus("Online play couldn't load (the connection library was blocked). Local 2P and Vs CPU still work.", "err");
+              refreshLobbyUI();
+            } else {
+              announceRoomReady(true); // relay-only room still works
+            }
           });
           return;
         }
-        peer = new Peer(peerIdFor(roomCode), PEER_OPTIONS);
+        startHostPeer(roomCode);
+      }
+      function startHostPeer(code) {
+        if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+        peer = new Peer(peerIdFor(code), PEER_OPTIONS);
         var myPeer = peer;
         peer.on("open", function () {
           if (peer !== myPeer) return;
           hostRetries = 0;
-          if (!opponentConnected) {
-            setRoomStatus("Room ready — copy the link and send it to your opponent. Waiting for Player 2 to join…", "wait");
-          }
+          announceRoomReady(true);
           refreshLobbyUI();
         });
         peer.on("connection", handleHostConnection);
@@ -2906,38 +3375,50 @@
         roomCode = code;
         joinAttempts++;
         guestDisconnected = false; roomError = false; roomFull = false;
+        peerLibFailed = false; peerUnavailableSeen = false;
+        if (joinAttempts <= 1) relayBrokerStart = 0;
         setRoomUrl(roomCode);
         setRoomStatus(joinAttempts > 1
           ? "Retrying — joining room " + roomCode + " as Player 2 (attempt " + joinAttempts + " of " + MAX_JOIN_ATTEMPTS + ")…"
           : "Joining room " + roomCode + " as Player 2…", "wait");
         refreshLobbyUI();
-        if (typeof Peer === "undefined") {
-          var wantCode = roomCode;
-          setRoomStatus("Loading the connection library…", "wait");
+        /* PeerJS gets the first ~6s; if the data channel hasn't opened
+           by then (blocked UDP / dead TURN), the relay hello goes out
+           and whichever transport lands first carries the match. On a
+           retry the relay hellos immediately — PeerJS already had its
+           chance — and starts on the next broker. */
+        var peerLibPresent = typeof Peer !== "undefined";
+        startRelay("guest", roomCode,
+          peerLibPresent && joinAttempts <= 1 ? 6000 : 0, roomSecret);
+        var wantRoom = roomCode;
+        joinTimer = setTimeout(function () {
+          joinTimer = null;
+          if (netRole === "guest" && roomCode === wantRoom) guestJoinAttemptFailed();
+        }, 20000);
+        if (!peerLibPresent) {
           ensurePeerLib(function (ok) {
-            if (netRole !== "guest" || roomCode !== wantCode) return;
-            if (ok) { joinAttempts--; joinRoom(wantCode); return; }
-            roomError = true; guestDisconnected = true;
-            setRoomStatus("Online play couldn't load (the connection library was blocked). Create your own room once it loads, or play locally.", "err");
-            refreshLobbyUI();
+            if (netRole !== "guest" || roomCode !== wantRoom || opponentConnected) return;
+            if (ok) { startGuestPeer(wantRoom); return; }
+            peerLibFailed = true;
+            if (relay && relay.failed) {
+              if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+              roomError = true; guestDisconnected = true;
+              setRoomStatus("Online play couldn't load (the connection library was blocked). Create your own room once it loads, or play locally.", "err");
+              refreshLobbyUI();
+            }
+            // else: relay-only join; the deadline above still applies.
           });
           return;
         }
+        startGuestPeer(roomCode);
+      }
+      function startGuestPeer(code) {
         peer = new Peer(PEER_OPTIONS);
-        var myPeer = peer, wantRoom = roomCode;
+        var myPeer = peer;
         peer.on("open", function () {
-          if (peer !== myPeer) return;
-          conn = myPeer.connect(peerIdFor(wantRoom), { reliable: true });
+          if (peer !== myPeer || opponentConnected) return;
+          conn = myPeer.connect(peerIdFor(code), { reliable: true });
           setupGuestConnection(conn);
-          joinTimer = setTimeout(function () {
-            if (peer !== myPeer || opponentConnected || roomError) return;
-            // ICE never completed (NAT/relay hiccup): start over with a
-            // fresh peer instead of leaving Player 2 stuck on "Joining…".
-            if (joinAttempts < MAX_JOIN_ATTEMPTS) { joinRoom(wantRoom); return; }
-            guestDisconnected = true;
-            setRoomStatus("Still can't reach the host — make sure they still have the room open, then tap Rejoin.", "err");
-            refreshLobbyUI();
-          }, 12000);
         });
         peer.on("disconnected", function () {
           if (peer !== myPeer) return;
@@ -2947,9 +3428,31 @@
         });
         peer.on("error", function (err) { if (peer === myPeer) handlePeerError(err); });
       }
+      /* One join attempt (peer + relay) ran its course without landing:
+         retry the whole thing on the next broker, or give up cleanly. */
+      function guestJoinAttemptFailed() {
+        if (netRole !== "guest" || opponentConnected || roomError || roomFull) return;
+        if (joinAttempts < MAX_JOIN_ATTEMPTS) {
+          relayBrokerStart++;
+          joinRoom(roomCode);
+          return;
+        }
+        if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+        stopRelay();
+        guestDisconnected = true;
+        roomError = peerUnavailableSeen;
+        setRoomStatus(peerUnavailableSeen
+          ? "That room wasn't found — the host may have left, or the code is wrong. Check the code, tap Rejoin, or create your own room."
+          : "Still can't reach the host — make sure they still have the room open, then tap Rejoin.", "err");
+        refreshLobbyUI();
+      }
       // Schedule another guest attempt; returns false when attempts are spent.
       function scheduleJoinRetry(reason) {
         if (netRole !== "guest" || opponentConnected || roomFull) return false;
+        /* The relay is still trying — a PeerJS hiccup shouldn't restart
+           the attempt and kill a relay handshake in flight. The join
+           deadline (or the relay's own early-fail) governs retries. */
+        if (relay && !relay.failed) return true;
         if (joinAttempts >= MAX_JOIN_ATTEMPTS) return false;
         var code = roomCode;
         setRoomStatus(reason + " Retrying automatically — keep the host's tab open…", "wait");
@@ -2969,25 +3472,30 @@
           /* "unavailable-id" usually means our previous registration hasn't
              expired yet (refresh / quick re-create), and network errors are
              often transient. Retry with the SAME code so a link already
-             shared with Player 2 stays valid. */
+             shared with Player 2 stays valid. Only the peer registration
+             restarts — the relay keeps listening throughout. */
           if (hostRetries < 5) {
             hostRetries++;
             var code = roomCode;
-            setRoomStatus("Room service hiccup — re-registering your room (same link)…", "wait");
-            refreshLobbyUI();
+            if (!roomReadyAnnounced) {
+              setRoomStatus("Room service hiccup — re-registering your room (same link)…", "wait");
+              refreshLobbyUI();
+            }
             if (retryTimer) clearTimeout(retryTimer);
             retryTimer = setTimeout(function () {
               retryTimer = null;
-              if (netRole === "host" && roomCode === code && !opponentConnected) createRoom(code);
+              if (netRole === "host" && roomCode === code && !opponentConnected) startHostPeer(code);
             }, 2000);
             return;
           }
+          if (relay && !relay.failed) { announceRoomReady(true); return; }
           roomError = true;
           setRoomStatus("The room couldn't be created. Tap New room to try again, or play Local 2P / Vs CPU.", "err");
           refreshLobbyUI();
           return;
         }
         if (netRole === "guest") {
+          if (type === "peer-unavailable") peerUnavailableSeen = true;
           /* "peer-unavailable" also fires when the host is still registering
              or briefly reconnecting — retry before declaring the room gone. */
           var reason = type === "peer-unavailable"
@@ -2995,6 +3503,7 @@
             : "The room service hiccuped.";
           if (scheduleJoinRetry(reason)) return;
           if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
+          stopRelay();
           roomError = true; guestDisconnected = true;
           setRoomStatus(type === "peer-unavailable"
             ? "That room wasn't found — the host may have left, or the code is wrong. Check the code, tap Rejoin, or create your own room."
@@ -3004,8 +3513,8 @@
       }
 
       function handleHostConnection(c) {
-        if (conn && conn.open) {
-          // Room full: tell the extra visitor, then hang up.
+        if (opponentConnected) {
+          // Room full (either transport): tell the extra visitor, hang up.
           c.on("open", function () {
             try { c.send({ t: "full" }); } catch (e) {}
             setTimeout(function () { try { c.close(); } catch (e) {} }, 400);
@@ -3014,7 +3523,14 @@
         }
         conn = c;
         c.on("open", function () {
-          opponentConnected = true; roomError = false;
+          if (opponentConnected) {
+            // The relay guest won the race while this was handshaking.
+            try { c.send({ t: "full" }); } catch (e) {}
+            setTimeout(function () { try { c.close(); } catch (e) {} }, 400);
+            if (conn === c) conn = null;
+            return;
+          }
+          opponentConnected = true; roomError = false; transport = "peer";
           lastGuestMsgAt = Date.now();
           if (state === "fight" || state === "countdown") {
             setRoomStatus("Player 2 rejoined — press Resume to continue the fight.", "ok");
@@ -3024,6 +3540,8 @@
           sendProfile();
           sendSnapshot(true);
           refreshLobbyUI();
+          // Relay keeps listening; extra helloers get "full", and if this
+          // guest leaves, a rejoin can still arrive over the relay.
         });
         c.on("data", handleMessage);
         c.on("close", function () { hostOpponentLeft(c); });
@@ -3032,29 +3550,49 @@
       function hostOpponentLeft(c) {
         if (conn !== c) return;
         conn = null; opponentConnected = false;
+        if (transport === "peer") transport = null;
         remoteHeld = { left: false, right: false, block: false };
         if (state === "fight" || state === "countdown") { paused = true; syncPauseBtn(); }
         setRoomStatus("Player 2 disconnected. The fight is paused — the same room link works if they rejoin.", "err");
         refreshLobbyUI();
       }
       // Abrupt drops (closed laptop, lost network) may never fire "close";
-      // the guest pings every 2.5s, so silence means they're gone.
+      // the guest pings every 2.5s, so silence means they're gone. The
+      // relay gets a longer leash so a broker reconnect can land first.
+      // The guest watches the host's relay heartbeat the same way.
       setInterval(function () {
-        if (netRole === "host" && opponentConnected && conn &&
-            Date.now() - lastGuestMsgAt > 9000) {
-          var c = conn;
-          try { c.close(); } catch (e) {}
-          hostOpponentLeft(c);
+        if (netRole === "host" && opponentConnected) {
+          var limit = transport === "relay" ? 12000 : 9000;
+          if (Date.now() - lastGuestMsgAt > limit) {
+            if (transport === "relay") {
+              if (relay && relay.connected) relayOpponentLeft();
+            } else if (conn) {
+              var c = conn;
+              try { c.close(); } catch (e) {}
+              hostOpponentLeft(c);
+            }
+          }
+        }
+        if (netRole === "guest" && opponentConnected && transport === "relay" &&
+            relay && relay.connected && Date.now() - lastHostMsgAt > 12000) {
+          relayHostLeft();
         }
       }, 2000);
 
       function setupGuestConnection(c) {
         c.on("open", function () {
-          if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
           if (roomFull) return; // "full" can land before the open event
+          if (opponentConnected) {
+            // The relay won the race; only it carries the match.
+            try { c.close(); } catch (e) {}
+            if (conn === c) conn = null;
+            return;
+          }
+          if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
           opponentConnected = true; guestDisconnected = false; roomError = false;
-          if (pingTimer) clearInterval(pingTimer);
-          pingTimer = setInterval(function () { sendMsg({ t: "ping" }); }, 2500);
+          transport = "peer";
+          stopRelay();
+          startGuestPing();
           setRoomStatus("Connected! You're Player 2. Set your face photo — the host starts the fight.", "ok");
           sendProfile();
           refreshLobbyUI();
@@ -3062,8 +3600,10 @@
         c.on("data", handleMessage);
         c.on("close", function () {
           if (conn !== c) return;
-          var wasConnected = opponentConnected;
-          conn = null; opponentConnected = false;
+          var wasConnected = opponentConnected && transport === "peer";
+          conn = null;
+          if (transport === "relay") return; // relay carries the match
+          opponentConnected = false; transport = null;
           if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
           if (!wasConnected && !roomError &&
               scheduleJoinRetry("The connection to the host dropped while joining.")) return;
@@ -3085,11 +3625,7 @@
           return;
         }
         if (msg.t === "full" && netRole === "guest") {
-          roomFull = true;
-          roomError = true; guestDisconnected = false; opponentConnected = false;
-          if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
-          setRoomStatus("That room already has two players. Create your own room below and share its link instead.", "err");
-          refreshLobbyUI();
+          if (!opponentConnected) handleRoomFull();
           return;
         }
         if (netRole === "host") {
@@ -3134,7 +3670,7 @@
       }
 
       function sendSnapshot(force) {
-        if (netRole !== "host" || !conn || !conn.open) return;
+        if (netRole !== "host" || !opponentConnected) return;
         var events = netEvents;
         netEvents = [];
         sendMsg({
@@ -3217,14 +3753,22 @@
       /* ---------------- Init: host a room, or join via link ---------------- */
       resetPositions(true);
       syncHud(true);
-      var initialRoom = null;
+      var initialRoom = null, initialSecret = null;
       try {
-        initialRoom = new URLSearchParams(window.location.search).get("room");
+        var params = new URLSearchParams(window.location.search);
+        initialRoom = params.get("room");
+        initialSecret = params.get("k");
         if (!initialRoom && window.location.hash) {
-          initialRoom = new URLSearchParams(window.location.hash.slice(1)).get("room");
+          params = new URLSearchParams(window.location.hash.slice(1));
+          initialRoom = params.get("room");
+          initialSecret = params.get("k");
         }
       } catch (e) {}
       if (initialRoom && /^[A-Za-z0-9-]{4,24}$/.test(initialRoom)) {
+        // Relay encryption secret from the share link; absent/invalid
+        // means PeerJS-only joining (old links still work that way).
+        roomSecret = initialSecret && /^[A-Za-z0-9_-]{16,64}$/.test(initialSecret)
+          ? initialSecret : null;
         joinRoom(initialRoom.toUpperCase());
       } else {
         createRoom(genRoomCode());
