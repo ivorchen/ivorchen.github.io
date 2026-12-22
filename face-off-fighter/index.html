@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>Two-Player Fighter Game</title>
@@ -358,6 +358,31 @@
         .touch.single .touch-cluster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
         .touch.single button.wide { grid-column: auto; }
       }
+
+      /* ---------- iPad / touch: no page zoom, buttons always in view ---------- */
+      html { -webkit-text-size-adjust: 100%; }
+      html, body { touch-action: manipulation; overscroll-behavior: none; }
+      /* iOS zooms the page when a focused input's font is under 16px */
+      .name-input, .room-link { font-size: 16px; }
+      .howto .touch-hint { display: none; }
+      @media (pointer: coarse) {
+        body { padding: 10px 10px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        /* Touch buttons directly under the arena; help text and mode bar after */
+        .stage-card { display: flex; flex-direction: column; }
+        .stage-card .hud { order: 1; padding: 10px 12px 6px; }
+        .stage-card .arena { order: 2; }
+        .stage-card .touch { order: 3; }
+        .stage-card .howto { order: 4; }
+        .stage-card .stage-bar { order: 5; padding: 8px 12px; }
+        /* One short line instead of the long keyboard description */
+        .howto { padding: 7px 12px; font-size: 12px; line-height: 1.5; }
+        .howto .keys-line, .howto .poo-note, .howto .ult-note { display: none; }
+        .howto .touch-hint { display: inline; }
+        .touch button { min-height: 58px; font-size: 11px; }
+        .timer { font-size: 26px; min-width: 68px; padding: 6px 10px 4px; }
+        /* Long move descriptions in the sidebar: keep cards compact on touch */
+        aside .skill-line { display: none; }
+      }
     </style>
   </head>
   <body>
@@ -394,8 +419,9 @@
 
         <div class="howto" aria-label="How to play">
           <span class="howto-title">How to play</span>
-          <span><span class="who p1">P1</span> <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> block <kbd>F</kbd> punch <kbd>H</kbd> kick <kbd>G</kbd> <span class="poo">Poo Throw</span> <span class="ult"><kbd class="ult-key">J</kbd> Ultimate: Gas Blast</span></span>
-          <span><span class="who p2">P2</span> <kbd>&#8592;</kbd><kbd>&#8594;</kbd> move <kbd>&#8593;</kbd> jump <kbd>&#8595;</kbd> block <kbd>,</kbd> punch <kbd>/</kbd> kick <kbd>.</kbd> <span class="poo">Poo Throw</span> <span class="ult"><kbd class="ult-key">'</kbd> Ultimate: Gas Blast</span></span>
+          <span class="keys-line"><span class="who p1">P1</span> <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> block <kbd>F</kbd> punch <kbd>H</kbd> kick <kbd>G</kbd> <span class="poo">Poo Throw</span> <span class="ult"><kbd class="ult-key">J</kbd> Ultimate: Gas Blast</span></span>
+          <span class="keys-line"><span class="who p2">P2</span> <kbd>&#8592;</kbd><kbd>&#8594;</kbd> move <kbd>&#8593;</kbd> jump <kbd>&#8595;</kbd> block <kbd>,</kbd> punch <kbd>/</kbd> kick <kbd>.</kbd> <span class="poo">Poo Throw</span> <span class="ult"><kbd class="ult-key">'</kbd> Ultimate: Gas Blast</span></span>
+          <span class="touch-hint">Use the buttons under the arena: move, jump, block, punch, kick, <span class="poo">POO</span> throw (30 energy) and <span class="ult">ULT</span> when it lights up green.</span>
           <span class="poo-note">Skill = <b>Poo Throw</b> (30 energy): lob a cartoon poo in an arc — on hit it <b>sticks to them for 3 seconds</b> and slows their movement. Blocking still chips HP and leaves a smaller splat stuck for 1.5 seconds.</span>
           <span class="ult-note">Energy is collected only by <b>hitting your opponent</b> (punch +12, kick +16, Poo +10) or <b>blocking their attack</b> (+8, +12 vs Poo) — it never increases on its own. A full bar banks <b>1 energy ball</b> (green orbs by the bar, up to 3, kept between rounds). Ultimate spends 1 ball: dash in, grab them, turn around with a silly shake, drag their head toward your butt in slow-motion zoom, then fart-blast them skyward for 20 HP. Jump or block the dash to dodge; on touch, tap ULT when it lights up green.</span>
         </div>
@@ -540,6 +566,18 @@
     (function () {
       "use strict";
       var W = 960, H = 540, GROUND = 472;
+      /* Stop iPad pinch / double-tap from zooming the page mid-game */
+      ["gesturestart", "gesturechange", "gestureend"].forEach(function (ev) {
+        document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
+      });
+      var lastTouchEnd = 0;
+      document.addEventListener("touchend", function (e) {
+        var now = Date.now();
+        if (now - lastTouchEnd <= 350 && e.target.closest &&
+            e.target.closest(".stage-card")) e.preventDefault();
+        lastTouchEnd = now;
+      }, { passive: false });
+
       var canvas = document.getElementById("game");
       var ctx = canvas.getContext("2d");
       var $ = function (id) { return document.getElementById(id); };
